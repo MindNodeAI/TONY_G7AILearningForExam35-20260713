@@ -1,0 +1,1661 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iPAS AI 應用規劃師考古題AI學習系統</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        .option-card:hover { transform: translateY(-2px); }
+        .glass-morphism {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .ai-content strong { color: #4338ca; background-color: #fef08a; padding: 0.1rem 0.3rem; border-radius: 0.2rem; font-weight: 900; }
+        .ai-content ul { list-style-type: disc; padding-left: 1.5rem; margin-top: 0.5rem; margin-bottom: 0.5rem; }
+        .ai-content p { margin-bottom: 0.75rem; }
+        #chat-messages::-webkit-scrollbar { width: 6px; }
+        #chat-messages::-webkit-scrollbar-thumb { background-color: #c7d2fe; border-radius: 3px; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col font-sans relative overflow-x-hidden pt-[25px]">
+
+    <!-- ========================================== -->
+    <!-- 全域 Custom Modal (取代原生 alert/confirm)   -->
+    <!-- ========================================== -->
+    <div id="custom-modal" class="fixed top-[25px] inset-x-0 bottom-0 bg-black bg-opacity-60 z-[100] hidden flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white rounded-3xl p-8 max-w-sm w-full mx-4 shadow-2xl transform transition-all">
+            <div id="custom-modal-icon" class="flex items-center justify-center w-16 h-16 rounded-full mb-4 mx-auto"></div>
+            <h3 id="custom-modal-title" class="text-2xl font-bold mb-2 text-center text-gray-800"></h3>
+            <p id="custom-modal-message" class="mb-8 text-center text-gray-600 whitespace-pre-line leading-relaxed"></p>
+            <div id="custom-modal-actions" class="flex gap-4"></div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 1. AUTH GATE (登入/註冊/忘記密碼區塊)      -->
+    <!-- ========================================== -->
+    <div id="auth-section" class="fixed top-[25px] inset-x-0 bottom-0 z-50 flex items-center justify-center bg-[url('https://images.unsplash.com/photo-1620712943543-bcc4688e7485?q=80&w=2070&auto=format&fit=crop')] bg-cover bg-center">
+        <div class="absolute inset-0 bg-indigo-900 bg-opacity-70 backdrop-blur-sm"></div>
+        
+        <div class="bg-white rounded-3xl shadow-2xl p-8 max-w-md w-full mx-4 z-10 relative overflow-hidden no-scrollbar max-h-[90vh] overflow-y-auto">
+            <div class="text-center mb-6">
+                <img src="https://i.postimg.cc/fT2sQW09/1.png" onerror="this.onerror=null; this.src='https://placehold.co/200x200/ffffff/4f46e5?text=iPAS'" alt="Logo" class="h-14 mx-auto mb-3 object-contain">
+                <h2 class="text-2xl font-bold text-indigo-900">iPAS AI 學習系統</h2>
+                <p class="text-sm text-gray-500 mt-1">TONY 老師專業導覽</p>
+            </div>
+
+            <div id="auth-msg-box" class="hidden mb-4 p-3 rounded-lg text-sm font-bold text-center"></div>
+
+            <!-- 登入表單 -->
+            <div id="login-form">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Email 信箱</label>
+                        <input type="email" id="login-email" class="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="your@email.com">
+                    </div>
+                    <div class="relative">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">密碼</label>
+                        <input type="password" id="login-pwd" class="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="••••••••">
+                        <button type="button" onclick="togglePwd('login-pwd')" class="absolute right-3 top-8 text-gray-400 hover:text-gray-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                        </button>
+                    </div>
+                    <div class="flex justify-end">
+                        <button onclick="switchAuthView('forgot')" class="text-sm text-indigo-600 hover:underline">忘記密碼？</button>
+                    </div>
+                    <button onclick="handleLogin()" class="w-full py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition shadow-lg">登入系統</button>
+                    <div class="text-center mt-4">
+                        <p class="text-sm text-gray-600">還沒有帳號？ <button onclick="switchAuthView('register')" class="text-indigo-600 font-bold hover:underline">立即註冊</button></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 註冊表單 -->
+            <div id="register-form" class="hidden">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">身分選擇</label>
+                        <select id="reg-identity" class="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none bg-white">
+                            <option value="TONY老師學員">TONY老師學員</option>
+                            <option value="一般訪客">一般訪客</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">真實姓名</label>
+                        <input type="text" id="reg-name" class="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="王大明">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Email 信箱</label>
+                        <input type="email" id="reg-email" class="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="your@email.com">
+                    </div>
+                    <div class="relative">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">設定密碼 (至少6碼)</label>
+                        <input type="password" id="reg-pwd" class="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="••••••••">
+                        <button type="button" onclick="togglePwd('reg-pwd')" class="absolute right-3 top-8 text-gray-400 hover:text-gray-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                        </button>
+                    </div>
+                    
+                    <div class="bg-[#5c4a3d] border border-[#7a6352] text-[#fde68a] p-3 rounded-lg text-sm flex items-start gap-2 shadow-inner">
+                        <svg class="w-5 h-5 flex-shrink-0 text-yellow-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
+                        <p>溫馨提醒：註冊確認信有時會跑到<strong class="text-white font-black bg-transparent p-0">「垃圾郵件匣」</strong>，請記得前往確認唷！</p>
+                    </div>
+
+                    <button onclick="handleRegister()" class="w-full py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition shadow-lg">註冊並發送驗證信</button>
+                    <div class="text-center mt-4">
+                        <p class="text-sm text-gray-600">已經有帳號了？ <button onclick="switchAuthView('login')" class="text-indigo-600 font-bold hover:underline">返回登入</button></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 忘記密碼表單 -->
+            <div id="forgot-form" class="hidden">
+                <div class="space-y-4">
+                    <p class="text-sm text-gray-600 mb-4">請輸入您的註冊信箱，我們將發送密碼重設連結給您。</p>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Email 信箱</label>
+                        <input type="email" id="forgot-email" class="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="your@email.com">
+                    </div>
+                    
+                    <div class="bg-[#5c4a3d] border border-[#7a6352] text-[#fde68a] p-3 rounded-lg text-sm flex items-start gap-2 shadow-inner">
+                        <svg class="w-5 h-5 flex-shrink-0 text-yellow-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
+                        <p>溫馨提醒：重設密碼信有時會跑到<strong class="text-white font-black bg-transparent p-0">「垃圾郵件匣」</strong>，請記得前往確認唷！</p>
+                    </div>
+
+                    <button onclick="handleResetPassword()" class="w-full py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition shadow-lg">發送重設信件</button>
+                    <div class="text-center mt-4">
+                        <button onclick="switchAuthView('login')" class="text-sm text-indigo-600 font-bold hover:underline">返回登入</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 驗證信發送提示畫面 -->
+            <div id="verify-form" class="hidden">
+                <div class="text-center">
+                    <div class="flex items-center justify-center w-20 h-20 bg-green-100 rounded-full mx-auto mb-6 shadow-inner">
+                        <svg class="w-10 h-10 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                    </div>
+                    <h3 class="text-2xl font-bold text-indigo-900 mb-3">請前往 Email 確認信箱</h3>
+                    <p class="text-gray-600 mb-6 leading-relaxed">
+                        我們已發送一封驗證信至您的信箱：<br>
+                        <span id="verify-email-display" class="font-bold text-indigo-600 block mt-2 text-lg"></span>
+                    </p>
+                    <div class="bg-[#5c4a3d] border border-[#7a6352] text-[#fde68a] p-4 rounded-xl text-sm flex items-start gap-3 shadow-inner text-left mb-8">
+                        <svg class="w-6 h-6 flex-shrink-0 text-yellow-500 mt-0.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
+                        <p class="leading-relaxed">溫馨提醒：註冊確認信有時會跑到<strong class="text-white font-black bg-transparent p-0">「垃圾郵件匣」</strong>，如果 3 分鐘內未收到，請記得前往檢查唷！</p>
+                    </div>
+                    <button onclick="switchAuthView('login')" class="w-full py-4 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition shadow-lg text-lg">
+                        我已完成驗證，前往登入
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 2. MAIN APP SECTION (主程式區塊)            -->
+    <!-- ========================================== -->
+    <div id="main-app-section" class="hidden flex-col min-h-screen">
+        
+        <!-- Top API & User Header -->
+        <div class="bg-indigo-900 text-white p-4 shadow-lg sticky top-[25px] z-40">
+            <div class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-3">
+                    <img src="https://i.postimg.cc/fT2sQW09/1.png" onerror="this.onerror=null; this.src='https://placehold.co/100x100/ffffff/4f46e5?text=iPAS'" alt="Logo" class="h-10 bg-white p-1 rounded object-contain">
+                    <h1 class="text-xl font-bold tracking-tight">iPAS 考古題AI學習系統 <span class="text-xs bg-red-500 px-2 py-1 rounded text-white ml-2 shadow">SaaS 專業版</span></h1>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 w-full md:w-auto justify-center">
+                    <div class="relative w-48">
+                        <input type="password" id="main-apiKey" placeholder="API Key (留空免費使用系統代理)" class="w-full px-3 py-1.5 text-gray-900 text-sm rounded border-none focus:ring-2 focus:ring-indigo-400 pr-8 shadow-inner" oninput="checkApiStatus('main')">
+                        <span id="main-api-status" class="absolute right-2 top-1/2 transform -translate-y-1/2 text-green-500 hidden" title="API Key 已載入">
+                            <svg class="w-4 h-4 drop-shadow-md" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
+                        </span>
+                    </div>
+                    
+                    <div class="flex items-center gap-3 border-l border-indigo-700 pl-3">
+                        <span id="user-greeting" class="text-sm font-medium text-indigo-200">你好, User</span>
+                        <button id="admin-btn" onclick="showAdminDashboard()" class="hidden text-xs bg-yellow-500 text-indigo-900 font-bold px-3 py-1.5 rounded hover:bg-yellow-400 transition shadow">管理後台</button>
+                        <button onclick="handleLogout()" class="text-xs bg-indigo-700 hover:bg-indigo-600 px-3 py-1.5 rounded transition shadow">登出</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 繼續作答 Modal -->
+        <div id="resume-modal" class="fixed top-[25px] inset-x-0 bottom-0 bg-black bg-opacity-60 z-50 hidden flex items-center justify-center backdrop-blur-sm">
+            <div class="bg-white rounded-2xl p-8 max-w-sm w-full mx-4 shadow-2xl transform transition-all scale-100">
+                <div class="flex items-center justify-center w-16 h-16 bg-indigo-100 rounded-full mb-4 mx-auto">
+                    <svg class="w-8 h-8 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </div>
+                <h3 class="text-2xl font-bold mb-2 text-center text-gray-800">繼續上次的進度？</h3>
+                <p class="mb-8 text-center text-gray-500" id="resume-msg">系統偵測到您上次作答到第 X 題。</p>
+                <div class="flex gap-4">
+                    <button onclick="confirmResume(false)" class="flex-1 py-3 bg-gray-100 text-gray-700 font-bold rounded-xl hover:bg-gray-200 transition">重新開始</button>
+                    <button onclick="confirmResume(true)" class="flex-1 py-3 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 shadow-lg transition">繼續作答</button>
+                </div>
+            </div>
+        </div>
+
+        <main class="flex-grow max-w-6xl mx-auto w-full p-4 md:p-8">
+            
+            <!-- TONY 顧問簡介 -->
+            <section id="intro-section" class="mb-10 bg-white rounded-3xl shadow-xl overflow-hidden flex flex-col md:flex-row border border-gray-100">
+                <div class="md:w-1/3 bg-indigo-50 flex items-center justify-center p-6 relative">
+                    <img src="https://i.postimg.cc/Gh8Zt7SX/S_56844323.jpg" onerror="this.onerror=null; this.src='https://placehold.co/400x400/e0e7ff/4338ca?text=TONY'" alt="Tony 楊文澤" class="w-48 h-48 rounded-full border-4 border-white shadow-lg object-cover z-10">
+                    <div class="absolute inset-0 bg-gradient-to-tr from-indigo-100 to-transparent opacity-50"></div>
+                </div>
+                <div class="md:w-2/3 p-8">
+                    <h2 class="text-2xl font-bold text-indigo-900 mb-2">TONY 楊文澤 老師</h2>
+                    <p class="text-indigo-600 font-semibold mb-4">資深數位行銷科技顧問 | 生成式 AI 創作者 | 創業導師</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-600">
+                        <div>
+                            <p class="font-bold text-gray-800">現職 Current</p>
+                            <ul class="list-disc list-inside space-y-1">
+                                <li>龍華科大 數位行銷講師</li>
+                                <li>智策慧 品牌行銷科技顧問</li>
+                            </ul>
+                            <p class="font-bold text-gray-800 mt-3">學歷 Education</p>
+                            <ul class="list-disc list-inside space-y-1">
+                                <li>台大 EMBA 商學組</li>
+                                <li>美國 Arizona State University 互動多媒體設計</li>
+                                <li>北科大 工業設計</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <p class="font-bold text-gray-800">經歷 Experience</p>
+                            <ul class="list-disc list-inside space-y-1">
+                                <li>脈動心聯股份有限公司 創辦人暨執行長</li>
+                                <li>宏碁集團建碁 AOPEN 整合營銷處處長 / 全球品牌行銷總監 / 企業發言人</li>
+                                <li>台灣數位看板多媒體聯盟 (DSMA) 副會長</li>
+                            </ul>
+                            <p class="font-bold text-gray-800 mt-3">專家授課經歷</p>
+                            <ul class="list-disc list-inside space-y-1">
+                                <li>CPC 生產力中心 經營管理顧問師班 講師</li>
+                                <li>台大/長榮/北科大/政大/世新 EMBA 業師</li>
+                                <li>2025 新光人壽 AI 工具應用 企業內訓講師</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <p class="mt-4 text-sm font-bold text-indigo-700 italic border-l-4 border-indigo-500 pl-3 bg-indigo-50 py-2 pr-2 rounded-r-lg">"這是一個協助你考取 iPAS 的智能學習工具，讓我們一起在 AI 時代進化。"</p>
+                </div>
+            </section>
+
+            <!-- Exam Selection -->
+            <section id="selection-area" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+                <button onclick="requestExamStart('114_1')" class="p-6 bg-white rounded-2xl shadow hover:shadow-lg transition border-l-8 border-blue-500 text-left relative group">
+                    <div class="text-xs text-gray-500 mb-1">114年第四次 (50題)</div>
+                    <div class="font-bold text-lg text-gray-800 leading-tight group-hover:text-blue-600 transition">第一科<br>人工智慧基礎概論</div>
+                    <div id="prog_114_1" class="text-xs text-blue-600 mt-3 font-semibold hidden bg-blue-50 inline-block px-2 py-1 rounded">進度: 第 X 題</div>
+                </button>
+                <button onclick="requestExamStart('114_2')" class="p-6 bg-white rounded-2xl shadow hover:shadow-lg transition border-l-8 border-green-500 text-left relative group">
+                    <div class="text-xs text-gray-500 mb-1">114年第四次 (50題)</div>
+                    <div class="font-bold text-lg text-gray-800 leading-tight group-hover:text-green-600 transition">第二科<br>生成式AI應用與規劃</div>
+                    <div id="prog_114_2" class="text-xs text-green-600 mt-3 font-semibold hidden bg-green-50 inline-block px-2 py-1 rounded">進度: 第 X 題</div>
+                </button>
+                <button onclick="requestExamStart('115_1')" class="p-6 bg-white rounded-2xl shadow hover:shadow-lg transition border-l-8 border-purple-500 text-left relative group">
+                    <div class="text-xs text-gray-500 mb-1">115年第一次 (50題)</div>
+                    <div class="font-bold text-lg text-gray-800 leading-tight group-hover:text-purple-600 transition">第一科<br>人工智慧基礎概論</div>
+                    <div id="prog_115_1" class="text-xs text-purple-600 mt-3 font-semibold hidden bg-purple-50 inline-block px-2 py-1 rounded">進度: 第 X 題</div>
+                </button>
+                <button onclick="requestExamStart('115_2')" class="p-6 bg-white rounded-2xl shadow hover:shadow-lg transition border-l-8 border-pink-500 text-left relative group">
+                    <div class="text-xs text-gray-500 mb-1">115年第一次 (50題)</div>
+                    <div class="font-bold text-lg text-gray-800 leading-tight group-hover:text-pink-600 transition">第二科<br>生成式AI應用與規劃</div>
+                    <div id="prog_115_2" class="text-xs text-pink-600 mt-3 font-semibold hidden bg-pink-50 inline-block px-2 py-1 rounded">進度: 第 X 題</div>
+                </button>
+                <button onclick="startBookmarkExam()" class="p-6 bg-yellow-50 rounded-2xl shadow hover:shadow-lg transition border-l-8 border-yellow-500 text-left relative col-span-1 md:col-span-2 lg:col-span-1 flex flex-col justify-center transform hover:-translate-y-1">
+                    <div class="text-xs text-yellow-700 mb-1 font-bold tracking-wide">我的專屬複習</div>
+                    <div class="font-bold text-xl text-yellow-900 leading-tight">⭐ 收藏題庫</div>
+                    <div class="text-xs text-yellow-700 mt-2 font-semibold bg-yellow-100 inline-block px-2 py-1 rounded-full w-fit">共 <span id="bookmark-count">0</span> 題</div>
+                </button>
+            </section>
+
+            <!-- Quiz Container -->
+            <section id="quiz-area" class="hidden">
+                <div class="flex justify-between items-center mb-6 flex-wrap gap-4">
+                    <button onclick="backToMenu()" class="text-indigo-600 hover:text-indigo-800 flex items-center gap-1 font-bold bg-white px-5 py-2.5 rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                        返回選單
+                    </button>
+                    <div class="flex items-center gap-3">
+                        <button id="bookmark-toggle-btn" onclick="toggleBookmark()" class="text-gray-600 hover:text-yellow-500 flex items-center gap-1 font-bold bg-white px-4 py-2.5 rounded-xl shadow-sm border border-gray-200 transition">
+                            <span id="bookmark-icon" class="text-lg">☆</span> <span class="hidden sm:inline">收藏此題</span>
+                        </button>
+                        <div class="text-indigo-900 text-sm font-bold bg-indigo-100 px-5 py-2.5 rounded-xl shadow-inner border border-indigo-200" id="progress-text">題號: 1 / 50</div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3xl shadow-2xl p-6 md:p-10 border border-gray-100 relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-full h-2 bg-gray-100">
+                        <div id="progress-bar" class="h-full bg-indigo-500 transition-all duration-300" style="width: 2%;"></div>
+                    </div>
+                    
+                    <div class="mb-8 mt-4">
+                        <div id="question-text" class="text-xl md:text-2xl font-bold text-gray-900 leading-relaxed tracking-wide">
+                            題目載入中...
+                        </div>
+                    </div>
+
+                    <div id="options-container" class="space-y-4 mb-10"></div>
+
+                    <div class="flex gap-4">
+                        <button id="submit-btn" onclick="checkAnswer()" class="flex-1 py-4 bg-indigo-600 text-white rounded-xl font-bold text-lg hover:bg-indigo-700 transition shadow-lg shadow-indigo-200">
+                            確認答案
+                        </button>
+                        <button id="next-btn" onclick="nextQuestion()" class="hidden flex-1 py-4 bg-gray-800 text-white rounded-xl font-bold text-lg hover:bg-black transition shadow-lg">
+                            下一題
+                        </button>
+                    </div>
+
+                    <div id="feedback-area" class="mt-10 hidden">
+                        <div id="result-status" class="p-5 rounded-xl mb-6 font-bold text-center text-lg shadow-inner"></div>
+                        
+                        <div class="border-t-2 border-dashed border-gray-200 pt-8">
+                            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+                                <div class="flex items-center gap-3">
+                                    <img src="https://i.postimg.cc/Gh8Zt7SX/S_56844323.jpg" onerror="this.onerror=null; this.src='https://placehold.co/150x150/e0e7ff/4338ca?text=TONY'" class="w-14 h-14 rounded-full border-2 border-indigo-200 shadow-md object-cover">
+                                    <div>
+                                        <h3 class="text-xl font-bold text-indigo-900">TONY 老師：顧問式情境題拆解</h3>
+                                        <p class="text-sm text-indigo-500 font-semibold bg-indigo-50 inline-block px-2 py-0.5 rounded mt-1">Gemini 3.5 Flash 智能生成</p>
+                                    </div>
+                                </div>
+                                <div class="flex gap-2 w-full md:w-auto">
+                                    <button onclick="exportDocument('word')" class="flex-1 md:flex-none text-sm font-bold bg-blue-50 text-blue-600 px-4 py-2.5 rounded-xl border border-blue-200 hover:bg-blue-100 transition flex justify-center items-center gap-1 shadow-sm">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg> 存成 Word 檔
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div id="explanation-content" class="ai-content bg-gray-50 p-6 rounded-2xl border border-gray-200 text-gray-800 leading-relaxed shadow-sm">
+                                <div class="flex flex-col items-center justify-center py-8">
+                                    <div class="animate-spin rounded-full h-10 w-10 border-b-4 border-indigo-600 mb-4"></div>
+                                    <p class="text-indigo-600 font-bold animate-pulse">TONY 老師正在為您即時解析中...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- TONY 老師 AI 助理 Chatbot -->
+        <div id="chatbot-container" class="fixed bottom-6 right-6 z-40 flex flex-col items-end">
+            <div id="chat-window" class="hidden bg-white rounded-2xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden mb-4 transition-all duration-300" style="resize: both; overflow: auto; width: 350px; height: 450px; min-width: 280px; min-height: 300px; max-width: 90vw; max-height: 80vh;">
+                <div class="bg-indigo-600 text-white p-3 font-bold flex justify-between items-center flex-shrink-0 shadow-md">
+                    <div class="flex items-center gap-2">
+                        <img src="https://i.postimg.cc/Gh8Zt7SX/S_56844323.jpg" onerror="this.onerror=null; this.src='https://placehold.co/100x100/e0e7ff/4338ca?text=TONY'" class="w-8 h-8 rounded-full border border-white object-cover">
+                        <span class="tracking-wide">TONY 老師 AI 助理</span>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="exportChatToWord()" title="將對話存成 Word" class="text-white hover:text-indigo-200 bg-indigo-700 p-1.5 rounded-full transition flex items-center justify-center">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                        </button>
+                        <button onclick="toggleChat()" title="縮小助理" class="text-white hover:text-indigo-200 bg-indigo-700 p-1.5 rounded-full transition flex items-center justify-center">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </button>
+                    </div>
+                </div>
+                
+                <div id="chat-messages" class="flex-grow p-4 overflow-y-auto space-y-4 bg-gray-50 text-sm">
+                    <div class="flex gap-2 chat-message-row">
+                        <img src="https://i.postimg.cc/Gh8Zt7SX/S_56844323.jpg" onerror="this.onerror=null; this.src='https://placehold.co/100x100/e0e7ff/4338ca?text=TONY'" class="w-8 h-8 rounded-full shadow-sm flex-shrink-0">
+                        <div class="bg-white text-indigo-900 p-3 rounded-2xl rounded-tl-none border border-indigo-100 shadow-sm leading-relaxed chat-content-bubble">
+                            你好！我是 TONY 老師的專屬 AI 教學助理。<br>針對目前的考題有什麼不懂的地方，或想詢問數位行銷科技的知識，都可以隨時問我喔！<br><span class="text-xs text-gray-400 mt-1 block">(右下角可以拖曳放大視窗喔↘)</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="p-3 bg-white border-t border-gray-200 flex-shrink-0">
+                    <div class="flex gap-2 relative">
+                        <input type="text" id="chat-input" placeholder="輸入您的問題..." class="flex-grow px-4 py-2 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-gray-50" onkeypress="if(event.key === 'Enter') sendChatMessage()">
+                        <button onclick="sendChatMessage()" class="bg-indigo-600 text-white px-4 py-2 rounded-xl hover:bg-indigo-700 transition font-bold shadow-md flex items-center gap-1">
+                            送出
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <button onclick="toggleChat()" class="w-16 h-16 bg-indigo-600 rounded-full shadow-2xl flex items-center justify-center text-white hover:bg-indigo-700 transition transform hover:scale-105 hover:-translate-y-1 border-2 border-white relative group">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
+                <span class="absolute -top-1 -right-1 flex h-4 w-4">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-4 w-4 bg-red-500"></span>
+                </span>
+            </button>
+        </div>
+
+        <footer class="bg-white border-t border-gray-200 p-8 text-center mt-auto">
+            <p class="text-gray-500 text-sm">© 2026 TONY STUDIO. 本教材由 TONY STUDIO 楊文澤顧問設計. All Rights Reserved.</p>
+        </footer>
+    </div>
+
+
+    <!-- ========================================== -->
+    <!-- 3. ADMIN DASHBOARD SECTION (管理後台)       -->
+    <!-- ========================================== -->
+    <div id="admin-dashboard-section" class="hidden min-h-screen bg-gray-100 flex flex-col">
+        <div class="bg-gray-900 text-white p-4 shadow-lg sticky top-[25px] z-40">
+            <div class="max-w-7xl mx-auto flex justify-between items-center">
+                <h1 class="text-xl font-bold flex items-center gap-2">
+                    <svg class="w-6 h-6 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                    管理後台 - 會員資料中心
+                </h1>
+                <div class="flex gap-3">
+                    <button onclick="exportAdminCSV()" class="bg-green-600 hover:bg-green-500 px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-1 transition shadow">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        匯出 CSV
+                    </button>
+                    <button onclick="hideAdminDashboard()" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg font-bold text-sm transition">返回主程式</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="flex-grow max-w-7xl mx-auto w-full p-4 md:p-8">
+            
+            <!-- AI 智能分析報告區塊 -->
+            <div class="bg-white shadow-xl rounded-2xl overflow-hidden border border-gray-200 mb-8 p-6 lg:p-8">
+                <h2 class="text-xl font-bold text-indigo-900 mb-4 flex items-center gap-2 border-b border-gray-100 pb-4">
+                    <svg class="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                    系統營運 AI 智能分析報告
+                </h2>
+                
+                <div class="flex flex-wrap items-end gap-4 mb-2">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">起始日期</label>
+                        <input type="date" id="admin-start-date" class="px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none bg-gray-50">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">結束日期</label>
+                        <input type="date" id="admin-end-date" class="px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none bg-gray-50">
+                    </div>
+                    <button onclick="generateAdminAIReport()" class="bg-indigo-600 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-indigo-700 transition shadow-lg flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        生成 TONY 老師洞察報告
+                    </button>
+                </div>
+                
+                <div id="admin-ai-report-container" class="hidden mt-6 border border-indigo-100 rounded-2xl overflow-hidden shadow-sm">
+                    <div class="bg-indigo-50 px-6 py-3 font-bold text-indigo-900 border-b border-indigo-100 flex items-center justify-between gap-2 flex-wrap">
+                        <div class="flex items-center gap-2">
+                            <img src="https://i.postimg.cc/Gh8Zt7SX/S_56844323.jpg" onerror="this.onerror=null; this.src='https://placehold.co/100x100/e0e7ff/4338ca?text=TONY'" class="w-8 h-8 rounded-full border border-indigo-200">
+                            TONY 老師的營運分析觀點
+                        </div>
+                        <button onclick="exportAdminReportToWord()" class="text-sm font-bold bg-blue-100 text-blue-700 px-3 py-1.5 rounded-lg border border-blue-200 hover:bg-blue-200 transition flex justify-center items-center gap-1 shadow-sm mt-2 sm:mt-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg> 存成 Word 檔
+                        </button>
+                    </div>
+                    <div id="admin-ai-report-content" class="ai-content bg-white p-6 md:p-8 text-gray-800 leading-relaxed text-base">
+                        <!-- AI 分析結果渲染區 -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 原有會員資料表 -->
+            <div class="bg-white shadow-xl rounded-2xl overflow-hidden border border-gray-200">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Email 信箱</th>
+                                <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">真實姓名</th>
+                                <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">身分</th>
+                                <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">權限狀態</th>
+                                <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">登入次數</th>
+                                <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">註冊時間</th>
+                                <th scope="col" class="px-6 py-4 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">操作 (修改/刪除)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-table-body" class="bg-white divide-y divide-gray-200">
+                            <tr><td colspan="7" class="px-6 py-10 text-center text-gray-500">資料載入中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- JAVASCRIPT LOGIC (全域獨立腳本，解決生命週期與參照錯誤) -->
+    <!-- ========================================== -->
+    <script>
+        // --------------------------------------------
+        // 全域變數與 UI 狀態管理 (不依賴 Firebase 模組載入)
+        // --------------------------------------------
+        window.currentUserDoc = null;
+        window.allUsersDataForExport = [];
+        window.currentExamKey = '';
+        window.currentExam = null;
+        window.currentIdx = 0;
+        window.userScore = 0;
+        window.selectedOption = null;
+        window.bookmarks = [];
+
+        // --------------------------------------------
+        // 客製化全域彈窗 (取代 alert/confirm)
+        // --------------------------------------------
+        window.showCustomModal = function(type, title, message, onConfirm = null) {
+            const modal = document.getElementById('custom-modal');
+            const iconContainer = document.getElementById('custom-modal-icon');
+            const titleEl = document.getElementById('custom-modal-title');
+            const msgEl = document.getElementById('custom-modal-message');
+            const actionsEl = document.getElementById('custom-modal-actions');
+
+            if(titleEl) titleEl.innerText = title;
+            if(msgEl) msgEl.innerText = message;
+
+            if (type === 'warning' || type === 'confirm') {
+                if(iconContainer) {
+                    iconContainer.className = "flex items-center justify-center w-16 h-16 bg-red-100 text-red-600 rounded-full mb-4 mx-auto";
+                    iconContainer.innerHTML = '<svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>';
+                }
+            } else if (type === 'success') {
+                if(iconContainer) {
+                    iconContainer.className = "flex items-center justify-center w-16 h-16 bg-green-100 text-green-600 rounded-full mb-4 mx-auto";
+                    iconContainer.innerHTML = '<svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>';
+                }
+            } else {
+                if(iconContainer) {
+                    iconContainer.className = "flex items-center justify-center w-16 h-16 bg-indigo-100 text-indigo-600 rounded-full mb-4 mx-auto";
+                    iconContainer.innerHTML = '<svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>';
+                }
+            }
+
+            if(actionsEl) {
+                actionsEl.innerHTML = '';
+                if (onConfirm) {
+                    const cancelBtn = document.createElement('button');
+                    cancelBtn.className = "flex-1 py-3 bg-gray-100 text-gray-700 font-bold rounded-xl hover:bg-gray-200 transition";
+                    cancelBtn.innerText = "取消";
+                    cancelBtn.onclick = () => modal?.classList.add('hidden');
+
+                    const confirmBtn = document.createElement('button');
+                    confirmBtn.className = "flex-1 py-3 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 shadow-lg transition";
+                    confirmBtn.innerText = "確定";
+                    confirmBtn.onclick = () => {
+                        modal?.classList.add('hidden');
+                        onConfirm();
+                    };
+                    actionsEl.appendChild(cancelBtn);
+                    actionsEl.appendChild(confirmBtn);
+                } else {
+                    const okBtn = document.createElement('button');
+                    okBtn.className = "w-full py-3 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 shadow-lg transition";
+                    okBtn.innerText = "我知道了";
+                    okBtn.onclick = () => modal?.classList.add('hidden');
+                    actionsEl.appendChild(okBtn);
+                }
+            }
+            modal?.classList.remove('hidden');
+        };
+
+        // --------------------------------------------
+        // 登入/註冊 UI 切換與防呆
+        // --------------------------------------------
+        window.switchAuthView = function(view) {
+            document.getElementById('login-form')?.classList.add('hidden');
+            document.getElementById('register-form')?.classList.add('hidden');
+            document.getElementById('forgot-form')?.classList.add('hidden');
+            document.getElementById('verify-form')?.classList.add('hidden');
+            document.getElementById(`${view}-form`)?.classList.remove('hidden');
+            window.hideAuthMsg();
+        };
+
+        window.togglePwd = function(inputId) {
+            const input = document.getElementById(inputId);
+            if(input) input.type = input.type === 'password' ? 'text' : 'password';
+        };
+
+        window.showAuthMsg = function(msg, isSuccess = false) {
+            const box = document.getElementById('auth-msg-box');
+            if(box) {
+                box.innerText = msg;
+                box.className = `mb-4 p-3 rounded-lg text-sm font-bold text-center block ${isSuccess ? 'bg-green-100 text-green-800 border border-green-300' : 'bg-red-100 text-red-800 border border-red-300'}`;
+            }
+        };
+        
+        window.hideAuthMsg = function() { 
+            document.getElementById('auth-msg-box')?.classList.add('hidden'); 
+        };
+
+        // --------------------------------------------
+        // Firebase 載入前的防呆佔位函式
+        // --------------------------------------------
+        const waitFirebase = () => {
+            const authSection = document.getElementById('auth-section');
+            if (authSection && !authSection.classList.contains('hidden')) {
+                window.showAuthMsg("系統連線中，請稍候片刻再試...", false);
+            } else {
+                window.showCustomModal('warning', '系統連線中', '模組載入中，請稍候片刻再試...');
+            }
+        };
+        
+        window.handleLogin = waitFirebase;
+        window.handleRegister = waitFirebase;
+        window.handleResetPassword = waitFirebase;
+        window.handleLogout = waitFirebase;
+        window.showAdminDashboard = waitFirebase;
+        window.changeUserRole = waitFirebase;
+        window.deleteUserDoc = waitFirebase;
+        window.exportAdminCSV = waitFirebase;
+        window.generateAdminAIReport = waitFirebase;
+
+        window.hideAdminDashboard = function() {
+            document.getElementById('admin-dashboard-section')?.classList.add('hidden');
+            document.getElementById('main-app-section')?.classList.remove('hidden');
+        };
+
+        window.checkApiStatus = function(type) {
+            const keyId = type === 'main' ? 'main-apiKey' : 'apiKey';
+            const statusId = type === 'main' ? 'main-api-status' : 'api-status';
+            const keyInput = document.getElementById(keyId);
+            const statusIndicator = document.getElementById(statusId);
+            
+            if (keyInput && keyInput.value.trim().length > 20) {
+                if(statusIndicator) statusIndicator.classList.remove('hidden');
+                localStorage.setItem('ipas_gemini_key', keyInput.value.trim());
+            } else {
+                if(statusIndicator) statusIndicator.classList.add('hidden');
+            }
+        };
+
+        window.initAppLocalData = function() {
+            const savedKey = localStorage.getItem('ipas_gemini_key');
+            if (savedKey) {
+                const mainKeyInput = document.getElementById('main-apiKey');
+                const authKeyInput = document.getElementById('apiKey');
+                if(mainKeyInput) mainKeyInput.value = savedKey;
+                if(authKeyInput) authKeyInput.value = savedKey;
+                window.checkApiStatus('main');
+            }
+
+            window.bookmarks = JSON.parse(localStorage.getItem('ipas_bookmarks') || '[]');
+            const countEl = document.getElementById('bookmark-count');
+            if(countEl) countEl.innerText = window.bookmarks.length;
+
+            ['114_1', '114_2', '115_1', '115_2'].forEach(key => {
+                const prog = localStorage.getItem(`ipas_prog_${key}`);
+                const el = document.getElementById(`prog_${key}`);
+                if(el) {
+                    if(prog !== null) {
+                        el.classList.remove('hidden');
+                        el.innerText = `🔄 進度: 第 ${parseInt(prog) + 1} 題`;
+                    } else {
+                        el.classList.add('hidden');
+                    }
+                }
+            });
+        };
+
+        // --------------------------------------------
+        // 題庫與考試邏輯
+        // --------------------------------------------
+        window.pendingExamKey = '';
+        
+        window.requestExamStart = function(examKey) {
+            window.pendingExamKey = examKey;
+            const savedProg = localStorage.getItem(`ipas_prog_${examKey}`);
+            if (savedProg !== null) {
+                document.getElementById('resume-msg').innerText = `系統偵測到您上次作答到 第 ${parseInt(savedProg) + 1} 題。`;
+                document.getElementById('resume-modal')?.classList.remove('hidden');
+            } else {
+                window.proceedStartExam(examKey, 0);
+            }
+        };
+
+        window.confirmResume = function(resume) {
+            document.getElementById('resume-modal')?.classList.add('hidden');
+            const savedProg = localStorage.getItem(`ipas_prog_${window.pendingExamKey}`);
+            if (resume && savedProg !== null) {
+                window.proceedStartExam(window.pendingExamKey, parseInt(savedProg));
+            } else {
+                localStorage.removeItem(`ipas_prog_${window.pendingExamKey}`);
+                window.proceedStartExam(window.pendingExamKey, 0);
+            }
+        };
+
+        window.proceedStartExam = function(examKey, startIndex) {
+            window.currentExamKey = examKey;
+            window.currentExam = window.exams[examKey];
+            window.currentIdx = startIndex;
+            window.userScore = 0; 
+
+            document.getElementById('selection-area')?.classList.add('hidden');
+            document.getElementById('intro-section')?.classList.add('hidden');
+            document.getElementById('quiz-area')?.classList.remove('hidden');
+            
+            window.updateProgress();
+            window.renderQuestion();
+        };
+
+        window.startBookmarkExam = function() {
+            if (window.bookmarks.length === 0) {
+                window.showCustomModal('warning', '無收藏', '您目前還沒有收藏任何題目喔！請先在測驗中點擊「⭐ 收藏此題」。');
+                return;
+            }
+            const bQuestions = window.bookmarks.map(b => {
+                const exam = window.exams[b.examKey];
+                return exam ? exam.questions.find(q => q.id === b.qId) : null;
+            }).filter(q => q !== null); 
+            
+            window.exams['bookmarks'] = { title: '⭐ 收藏題庫專屬複習', questions: bQuestions };
+            window.proceedStartExam('bookmarks', 0);
+        };
+
+        window.backToMenu = function() {
+            document.getElementById('selection-area')?.classList.remove('hidden');
+            document.getElementById('intro-section')?.classList.remove('hidden');
+            document.getElementById('quiz-area')?.classList.add('hidden');
+            window.initAppLocalData();
+        };
+
+        window.toggleBookmark = function() {
+            const qData = window.currentExam.questions[window.currentIdx];
+            const sourceExamKey = window.currentExamKey === 'bookmarks' ? window.getSourceExamKey(qData.id) : window.currentExamKey;
+            const bIndex = window.bookmarks.findIndex(b => b.examKey === sourceExamKey && b.qId === qData.id);
+            
+            if (bIndex > -1) window.bookmarks.splice(bIndex, 1);
+            else window.bookmarks.push({ examKey: sourceExamKey, qId: qData.id });
+            
+            localStorage.setItem('ipas_bookmarks', JSON.stringify(window.bookmarks));
+            const countEl = document.getElementById('bookmark-count');
+            if(countEl) countEl.innerText = window.bookmarks.length;
+            window.updateBookmarkUI();
+        };
+
+        window.getSourceExamKey = function(qId) {
+            const item = window.bookmarks.find(b => b.qId === qId);
+            return item ? item.examKey : '114_1'; 
+        };
+
+        window.updateBookmarkUI = function() {
+            const qData = window.currentExam.questions[window.currentIdx];
+            const sourceExamKey = window.currentExamKey === 'bookmarks' ? window.getSourceExamKey(qData.id) : window.currentExamKey;
+            const isBookmarked = window.bookmarks.some(b => b.examKey === sourceExamKey && b.qId === qData.id);
+            const icon = document.getElementById('bookmark-icon');
+            const btn = document.getElementById('bookmark-toggle-btn');
+            
+            if (!icon || !btn) return;
+
+            if (isBookmarked) {
+                icon.innerText = '★';
+                btn.classList.add('text-yellow-500', 'border-yellow-300', 'bg-yellow-50');
+                btn.classList.remove('text-gray-600', 'border-gray-200', 'bg-white');
+            } else {
+                icon.innerText = '☆';
+                btn.classList.remove('text-yellow-500', 'border-yellow-300', 'bg-yellow-50');
+                btn.classList.add('text-gray-600', 'border-gray-200', 'bg-white');
+            }
+        };
+
+        window.updateProgress = function() {
+            const total = window.currentExam.questions.length;
+            const current = window.currentIdx + 1;
+            const progText = document.getElementById('progress-text');
+            if(progText) progText.innerText = `題號: ${current} / ${total}`;
+            const percentage = (current / total) * 100;
+            const progBar = document.getElementById('progress-bar');
+            if(progBar) progBar.style.width = `${percentage}%`;
+            
+            if(window.currentExamKey !== 'bookmarks') {
+                localStorage.setItem(`ipas_prog_${window.currentExamKey}`, window.currentIdx);
+            }
+        };
+
+        window.renderQuestion = function() {
+            const qData = window.currentExam.questions[window.currentIdx];
+            const qText = document.getElementById('question-text');
+            if(qText) qText.innerText = qData.q;
+            
+            const container = document.getElementById('options-container');
+            if(!container) return;
+            container.innerHTML = '';
+            window.selectedOption = null;
+            
+            window.updateBookmarkUI();
+            
+            qData.o.forEach((opt, idx) => {
+                const char = String.fromCharCode(65 + idx);
+                const btn = document.createElement('button');
+                btn.className = "option-card w-full p-5 text-left rounded-2xl border-2 border-gray-100 hover:border-indigo-300 transition bg-white flex gap-4 items-start shadow-sm";
+                btn.onclick = () => window.selectOption(char, btn);
+                btn.innerHTML = `<span class="flex-shrink-0 w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center font-bold text-gray-500 mt-0.5 shadow-inner">${char}</span>
+                                 <span class="text-gray-800 font-medium leading-relaxed">${opt}</span>`;
+                container.appendChild(btn);
+            });
+
+            document.getElementById('feedback-area')?.classList.add('hidden');
+            const submitBtn = document.getElementById('submit-btn');
+            if(submitBtn) {
+                submitBtn.classList.remove('hidden');
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+            document.getElementById('next-btn')?.classList.add('hidden');
+            
+            try { if (window.MathJax) MathJax.typesetPromise().catch(e => console.log('MathJax error', e)); } catch (e) {}
+        };
+
+        window.selectOption = function(char, element) {
+            window.selectedOption = char;
+            const allBtns = document.querySelectorAll('.option-card');
+            allBtns.forEach(b => {
+                b.classList.remove('border-indigo-600', 'bg-indigo-50');
+                const firstSpan = b.querySelector('span:first-child');
+                if(firstSpan) {
+                    firstSpan.classList.replace('bg-indigo-600', 'bg-gray-100');
+                    firstSpan.classList.replace('text-white', 'text-gray-500');
+                }
+            });
+            element.classList.add('border-indigo-600', 'bg-indigo-50');
+            const elSpan = element.querySelector('span:first-child');
+            if(elSpan) {
+                elSpan.classList.replace('bg-gray-100', 'bg-indigo-600');
+                elSpan.classList.replace('text-gray-500', 'text-white');
+            }
+            
+            const submitBtn = document.getElementById('submit-btn');
+            if(submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        };
+
+        window.checkAnswer = function() {
+            const qData = window.currentExam.questions[window.currentIdx];
+            const isCorrect = window.selectedOption === qData.a;
+            
+            const statusBox = document.getElementById('result-status');
+            if(statusBox) {
+                if (isCorrect) {
+                    window.userScore++;
+                    statusBox.className = "p-5 rounded-xl mb-6 font-bold text-center text-lg bg-green-100 text-green-800 border-2 border-green-200 shadow-sm";
+                    statusBox.innerHTML = `🎉 恭喜答對！正確答案是 <span class="text-2xl">${qData.a}</span>`;
+                } else {
+                    statusBox.className = "p-5 rounded-xl mb-6 font-bold text-center text-lg bg-red-100 text-red-800 border-2 border-red-200 shadow-sm";
+                    statusBox.innerHTML = `😢 答錯了。<br>正確答案是 <span class="text-2xl text-green-700">${qData.a}</span>，您的選擇是 <span class="text-xl text-red-600">${window.selectedOption}</span>`;
+                }
+            }
+
+            const expContainer = document.getElementById('explanation-content');
+            if(expContainer) {
+                expContainer.innerHTML = `
+                    <div class="flex flex-col items-center justify-center py-8">
+                        <div class="animate-spin rounded-full h-10 w-10 border-b-4 border-indigo-600 mb-4"></div>
+                        <p class="text-indigo-600 font-bold animate-pulse">TONY 老師正在為您即時解析中...</p>
+                    </div>
+                `;
+            }
+
+            document.getElementById('feedback-area')?.classList.remove('hidden');
+            document.getElementById('submit-btn')?.classList.add('hidden');
+            document.getElementById('next-btn')?.classList.remove('hidden');
+            
+            setTimeout(() => { document.getElementById('feedback-area')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 100);
+
+            window.generateExplanation(qData);
+        };
+
+        window.generateExplanation = async function(questionData) {
+            const expContainer = document.getElementById('explanation-content');
+            const mainApiKeyEl = document.getElementById('main-apiKey');
+            const authApiKeyEl = document.getElementById('apiKey');
+            
+            const apiKey = (mainApiKeyEl && mainApiKeyEl.value ? mainApiKeyEl.value.trim() : '') || 
+                           (authApiKeyEl && authApiKeyEl.value ? authApiKeyEl.value.trim() : '');
+
+            if (!apiKey) {
+                if(expContainer) {
+                    expContainer.innerHTML = `
+                        <div class="text-amber-800 bg-amber-50 p-5 rounded-xl border border-amber-200 shadow-sm">
+                            <p class="font-bold flex items-center gap-2 text-lg">⚠️ 缺少 Gemini API Key</p>
+                            <p class="text-sm mt-2">正式佈署環境需要您於畫面上方輸入有效的 Gemini API Key 才能執行 AI 解析。</p>
+                        </div>
+                    `;
+                }
+                return;
+            }
+
+            const prompt = `
+            [角色任務]：你現在是 TONY 楊文澤老師，一位深耕 AI 與數位行銷科技的資深顧問。請針對以下 iPAS 考試題目進行深度解析。
+            [具體指令]：
+            題目：${questionData.q}
+            選項：${questionData.o.join(', ')}
+            正確答案：${questionData.a}
+
+            請嚴格遵守「顧問式情境題拆解五步法」格式輸出：
+            01 辨識問題類型：說明考點分類。
+            02 找出關鍵約束：分析題幹中的關鍵字。
+            03 排除合理陷阱：說明其他選項為何錯誤。
+            04 判斷決策優先順序：總結解題邏輯。
+            05 規劃者視角：從實務應用出發的秒殺技巧或叮嚀。
+            [約束條件]：繁體中文，語氣親切專業。
+            `;
+
+            try {
+                // ⚠️ 關鍵修正：已強制更新為 gemini-3.5-flash 端點
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.7 } })
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error?.message || "API 授權或請求失敗，請確認您的 API Key。");
+                }
+                const data = await response.json();
+                const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                
+                if (text && expContainer) expContainer.innerHTML = window.formatAIResponse(text);
+                else throw new Error("回傳格式異常");
+            } catch (err) {
+                if(expContainer) {
+                    // 顯示真實的錯誤訊息以利除錯
+                    expContainer.innerHTML = `<div class="bg-red-50 text-red-700 p-5 rounded-xl border border-red-200"><p class="font-bold">API 請求失敗</p><p class="text-sm mt-2">${err.message}</p></div>`;
+                }
+            }
+        };
+
+        window.formatAIResponse = function(text) {
+            let mdText = text
+                .replace(/01 辨識問題類型[：:]?/g, '\n### Step 01 辨識問題類型\n')
+                .replace(/02 找出關鍵約束[：:]?/g, '\n### Step 02 找出關鍵約束\n')
+                .replace(/03 排除合理陷阱[：:]?/g, '\n### Step 03 排除合理陷阱\n')
+                .replace(/04 判斷決策優先順序[：:]?/g, '\n### Step 04 判斷決策優先順序\n')
+                .replace(/05 規劃者視角[：:]?/g, '\n### Step 05 規劃者視角 (TONY老師的叮嚀)\n');
+            let html = marked.parse(mdText);
+            return html.replace(/<h3>/g, '<h3 class="font-bold text-indigo-700 text-lg mt-6 mb-2 flex items-center gap-2 border-b-2 border-indigo-100 pb-1">');
+        };
+
+        window.exportDocument = function(type) {
+            const qData = window.currentExam.questions[window.currentIdx];
+            const aiContent = document.getElementById('explanation-content')?.innerHTML || '';
+            let cleanAiContent = aiContent.includes('animate-spin') ? '<p>尚未產生 AI 解析。</p>' : aiContent;
+
+            const exportHtml = `
+                <div style="font-family: sans-serif; line-height: 1.6; color: #333; padding: 0; margin: 0; width: 100%;">
+                    <h1 style="color: #312e81; border-bottom: 2px solid #e0e7ff; padding-bottom: 10px;">iPAS 考古題AI學習系統 - TONY 老師專業導覽</h1>
+                    <div style="background: #f8fafc; padding: 15px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #e2e8f0;">
+                        <h2 style="margin-top: 0; color: #0f172a; font-size: 1.2em;">[題目]</h2>
+                        <p style="font-size: 1.1em; font-weight: bold;">${qData.q}</p>
+                        <ul style="list-style: none; padding-left: 0;">${qData.o.map(opt => `<li style="margin-bottom: 6px;">${opt}</li>`).join('')}</ul>
+                        <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #cbd5e1;">
+                            <strong>正確答案：${qData.a}</strong> <span style="margin-left: 20px;">您的選擇：${window.selectedOption}</span>
+                        </div>
+                    </div>
+                    <div style="padding: 15px; border-radius: 8px; border: 1px dashed #94a3b8; background: #fff;">
+                        <h2 style="color: #4338ca; margin-top: 0; font-size: 1.2em;">TONY 老師：顧問式情境題拆解</h2>
+                        ${cleanAiContent}
+                    </div>
+                </div>
+            `;
+
+            if (type === 'word') {
+                const wordContent = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset="utf-8"><title>iPAS 考題解析</title><style>body{font-family:'Microsoft JhengHei',sans-serif;}strong{background:yellow;}</style></head><body>${exportHtml}</body></html>`;
+                const blob = new Blob(['\ufeff', wordContent], { type: 'application/msword' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `iPAS_考題解析_第${window.currentIdx + 1}題.doc`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }
+        };
+
+        window.nextQuestion = function() {
+            if (window.currentIdx < window.currentExam.questions.length - 1) {
+                window.currentIdx++;
+                window.updateProgress();
+                window.renderQuestion();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                window.showFinalResult();
+            }
+        };
+
+        window.showFinalResult = function() {
+            if(window.currentExamKey !== 'bookmarks') {
+                localStorage.removeItem(`ipas_prog_${window.currentExamKey}`);
+            }
+            const qa = document.getElementById('quiz-area');
+            if(qa) {
+                qa.innerHTML = `
+                    <div class="text-center py-20 bg-white rounded-3xl shadow-xl border border-gray-100">
+                        <div class="text-7xl mb-6 animate-bounce">🏆</div>
+                        <h2 class="text-4xl font-bold mb-4 text-indigo-900">測驗結束！</h2>
+                        <p class="text-xl mb-8 text-gray-600">您的總得分是: <br><span class="text-6xl text-indigo-600 font-black mt-4 block">${window.userScore} <span class="text-3xl text-gray-400">/ ${window.currentExam.questions.length}</span></span></p>
+                        <button onclick="window.backToMenu()" class="px-10 py-4 bg-indigo-600 text-white rounded-xl font-bold text-lg hover:bg-indigo-700 shadow-lg hover:shadow-xl transition transform hover:-translate-y-1">返回主選單重新測驗</button>
+                    </div>
+                `;
+            }
+        };
+
+        // --------------------------------------------
+        // Chatbot 邏輯
+        // --------------------------------------------
+        window.toggleChat = function() {
+            const chatWindow = document.getElementById('chat-window');
+            if(chatWindow) chatWindow.classList.toggle('hidden');
+            if(chatWindow && !chatWindow.classList.contains('hidden')) {
+                document.getElementById('chat-input')?.focus();
+            }
+        };
+
+        window.sendChatMessage = async function() {
+            const input = document.getElementById('chat-input');
+            if(!input) return;
+            const message = input.value.trim();
+            if(!message) return;
+
+            const mainKeyEl = document.getElementById('main-apiKey');
+            const authKeyEl = document.getElementById('apiKey');
+            const apiKey = (mainKeyEl && mainKeyEl.value ? mainKeyEl.value.trim() : '') || 
+                           (authKeyEl && authKeyEl.value ? authKeyEl.value.trim() : '');
+                           
+            if(!apiKey) return window.showCustomModal('warning', '缺少金鑰', '正式佈署環境請先於畫面上方輸入您的 Gemini API Key！');
+
+            window.appendMessage('user', message);
+            input.value = '';
+
+            const loadingId = 'loading-' + Date.now();
+            window.appendMessage('ai', '<div class="flex items-center gap-2"><div class="w-2 h-2 bg-indigo-600 rounded-full animate-bounce"></div><div class="w-2 h-2 bg-indigo-600 rounded-full animate-bounce" style="animation-delay: 0.1s"></div></div>', loadingId);
+
+            let context = "目前學員沒有在進行特定的題目。";
+            if (window.currentExam && window.currentExam.questions && window.currentExam.questions[window.currentIdx]) {
+                const q = window.currentExam.questions[window.currentIdx];
+                context = `學員作答題目：\n${q.q}\n選項：${q.o.join(', ')}\n答案：${q.a}`;
+            }
+
+            const prompt = `你是 TONY 老師的專屬 AI 教學助理。\n背景：${context}\n學員提問：「${message}」\n請以繁體中文專業解答。`;
+
+            try {
+                // ⚠️ 關鍵修正：已強制更新為 gemini-3.5-flash 端點
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }] })
+                });
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error?.message || "API 錯誤");
+                }
+                const data = await response.json();
+                const el = document.getElementById(loadingId);
+                if(el) el.innerHTML = marked.parse(data.candidates[0].content.parts[0].text);
+            } catch (err) {
+                const el = document.getElementById(loadingId);
+                if(el) el.innerHTML = `<span class='text-red-500'>連線錯誤：${err.message}</span>`;
+            }
+            window.scrollToChatBottom();
+        };
+
+        window.appendMessage = function(role, content, id = '') {
+            const container = document.getElementById('chat-messages');
+            if(!container) return;
+            const div = document.createElement('div');
+            div.className = "flex gap-2 chat-message-row " + (role === 'user' ? "flex-row-reverse" : "");
+            let avatar = role === 'user' ? '<div class="w-8 h-8 rounded-full bg-indigo-900 flex items-center justify-center text-white text-sm flex-shrink-0">您</div>' : '<img src="https://i.postimg.cc/Gh8Zt7SX/S_56844323.jpg" onerror="this.onerror=null; this.src=\'https://placehold.co/100x100/e0e7ff/4338ca?text=TONY\'" class="w-8 h-8 rounded-full flex-shrink-0">';
+            let msgClass = role === 'user' ? 'bg-indigo-600 text-white rounded-tr-none chat-content-bubble' : 'bg-white text-indigo-900 rounded-tl-none border border-indigo-100 chat-content-bubble ai-content';
+            div.innerHTML = `${avatar}<div class="p-3 rounded-2xl ${msgClass}" ${id ? `id="${id}"` : ''}>${content}</div>`;
+            container.appendChild(div);
+            window.scrollToChatBottom();
+        };
+
+        window.scrollToChatBottom = function() {
+            const container = document.getElementById('chat-messages');
+            if(container) container.scrollTop = container.scrollHeight;
+        };
+
+        window.exportChatToWord = function() {
+            const chatContainer = document.getElementById('chat-messages');
+            if (!chatContainer || chatContainer.children.length === 0) return window.showCustomModal('warning', '沒有紀錄', '沒有對話紀錄！');
+
+            let chatContent = "";
+            chatContainer.querySelectorAll('.chat-message-row').forEach(msg => {
+                const isUser = msg.classList.contains('flex-row-reverse');
+                const textNode = msg.querySelector('.chat-content-bubble');
+                if(textNode && !textNode.innerHTML.includes('animate-bounce')) {
+                    chatContent += `<div style="margin-bottom: 20px;"><strong style="color: ${isUser ? '#4f46e5' : '#312e81'};">${isUser ? "提問者 (您)" : "TONY 老師 AI 助理"}：</strong><div style="padding: 12px; background-color: ${isUser ? '#e0e7ff' : '#f8fafc'}; border-radius: 8px;">${textNode.innerHTML}</div></div>`;
+                }
+            });
+
+            const wordContent = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset="utf-8"><title>對話紀錄</title></head><body><h2>TONY 老師 AI 助理對話紀錄</h2>${chatContent}</body></html>`;
+            const blob = new Blob(['\ufeff', wordContent], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'TONY老師_AI助理對話筆記.doc';
+            document.body.appendChild(a);
+            a.click();
+            URL.revokeObjectURL(url);
+        };
+
+        // --------------------------------------------
+        // 題庫資料 (完整200題，無截斷)
+        // --------------------------------------------
+        window.exams = {
+            '114_1': {
+                title: '114年第四次 - 人工智慧基礎概論',
+                questions: [
+                    {id:1,a:"B",q:"在人工智慧系統的決策流程中,下列哪一種情境最符合「人在迴圈上(Human-over-the-loop)」所強調的監督機制?",o:["(A)AI系統只能提供建議,人類需主動下達命令才能進行決策;","(B)人類對AI的運行進行日常監督,必要時可立即介入修正或干預;","(C)人類平時不參與AI的運作,僅在發生異常或重大錯誤時才接手控制;","(D)AI的所有判斷與行動在執行前,皆須經過人類逐一審核與批准"]},
+                    {id:2,a:"C",q:"哪一種特徵工程技巧,最適合將「星期幾」和「24小時制時間」兩個欄位結合,以預測通勤時間?",o:["(A)One-hot 編碼(One-hot encoding);","(B)正規化(Normalization);","(C)特徵交叉(Feature Cross);","(D)寬深模型(Wide and Deep)"]},
+                    {id:3,a:"D",q:"關於ETL(Extract-Transform-Load),下列敘述何者為正確?",o:["(A)E表示將資料直接儲存至目標儲存庫;","(B)ETL的處理順序可以自由調整為TEL;","(C)L表示將目標儲存庫經過反加密處理載入資料;","(D)T包括資料的清理與排序"]},
+                    {id:4,a:"C",q:"關於資料正則化(Regularization)L1、L2方法,下列敘述何者正確?",o:["(A)L1 權重個數愈多,愈可以提升模型的正確率;","(B)L2稱為Lasso 正則化;","(C)L1運用減少權重的絕對值來控制模型的複雜度;","(D)L2較L1 正則化方法會將特徵權重趨近於零"]},
+                    {id:5,a:"D",q:"在機器學習中,「偏差與變異權衡(Bias-Variance Tradeoff)」主要用來解決下列哪一類型的問題?",o:["(A)因資料來源或收集方式限制,導致模型學習到的資訊不足;","(B)測試資料樣本與訓練資料高度重複,造成模型泛化能力評估失準;","(C)訓練資料中類別分布不均,使模型在少數類別上表現不佳;","(D)如何在模型偏差與變異之間取得平衡,以避免過度擬合或欠擬合"]},
+                    {id:6,a:"C",q:"在Lasso 模型中,L1正則化(Regularization)導致參數收斂為零的原因為何?",o:["(A)L1 正則化忽略目標變數;","(B)L1對梯度有平滑作用;","(C)L1對大係數懲罰較強,促使稀疏解;","(D)L1會轉換損失函數為非凸形"]},
+                    {id:7,a:"B",q:"貝氏分類器(Naive Bayes Classifier)常被應用於文字分類、垃圾郵件過濾等場景。依據模型特性,它最適合歸類於下列哪一類?",o:["(A)透過直接學習輸入特徵與目標標籤之間的邊界或關係來進行分類的模型;","(B)透過建構資料的整體分布,並利用條件關係進行推斷和分類的模型;","(C)側重探索資料中樣本間的相似性,將資料自動分成不同群組的模型;","(D)透過試錯學習,根據行動結果的獎勵或懲罰來優化決策策略的模型"]},
+                    {id:8,a:"B",q:"為提升生成式AI系統回應的語境一致性,常會結合哪類模型技術?",o:["(A)決策樹分類器(Decision Tree Classifier);","(B)條件語言模型(Conditional Language Model);","(C)強化學習Q-learning 函數模型;","(D)基因演算法(Genetic Algorithm)"]},
+                    {id:9,a:"B",q:"根據2025年9月行政院通過之《人工智慧基本法》草案,政府推動人工智慧之「創新實驗環境」制度,主要參考歐盟的何種制度?",o:["(A)Data Protection Impact Assessment;","(B)Regulatory Sandbox;","(C)AI Trust Label;","(D)AI Ethics Review Board"]},
+                    {id:10,a:"C",q:"根據《金融機構運用人工智慧技術作業規範》,金融機構須建立內部治理架構,並指定專責單位或人員負責推動及管理人工智慧事務,下列何者並非規範所明訂須落實的治理措施?",o:["(A)辦理人工智慧人才培育;","(B)清楚了解生成式 AI技術之運作模式;","(C)每日公布人工智慧系統運作狀況;","(D)指派高階主管或委員會進行監督管理"]},
+                    {id:11,a:"B",q:"下列哪一類問題最適合使用非監督式學習(Unsupervised Learning)來處理?",o:["(A)根據已標記的醫療影像訓練模型診斷疾病;","(B)根據使用者行為將用戶分群,以優化行銷策略;","(C)透過已知交通事故記錄預測未來事故發生機率;","(D)根據歷史股價預測未來股市的走勢"]},
+                    {id:12,a:"A",q:"下列哪一種圖表最適合用來呈現並分析「兩個數值型變數」之間的關係,例如觀察身高與體重的相關性?",o:["(A)散佈圖(Scatter Plot);","(B)折線圖(Line Chart);","(C)直方圖(Histogram);","(D)長條圖(Bar Chart)"]},
+                    {id:13,a:"D",q:"下列哪一項應用情境與機器學習類型搭配正確?",o:["(A)在醫療影像資料中,僅有少部分影像有專家標註診斷... 監督式學習;","(B)在自駕車模擬環境中... 非監督式學習;","(C)在顧客購買紀錄中,利用已知的「顧客是否流失」標籤... 強化式學習;","(D)在股票市場資料中,輸入歷史股價序列,嘗試將未來可能走勢劃分... 非監督式學習"]},
+                    {id:14,a:"C",q:"某企業分析團隊正在處理一組近兩年的營運與銷售數據,共有四個部門提出了各自的分析需求,請判斷哪一個最接近「預測性分析(Predictive Analysis)」的特性?",o:["(A)視覺化所有產品線過去月銷售走勢與標準差;","(B)藉由資料比對分析,找出去年母親節促銷失效的地區;","(C)建構模型推算下一季的主力商品銷量,以規劃備貨與倉儲資源配置;","(D)透過熱圖分析廣告投放成本與訂單轉換率之間的潛在關聯性"]},
+                    {id:15,a:"A",q:"某模型使用 K-近鄰演算法(KNN)進行分類,K設為3。一筆新的測試資料輸入後,與其最接近的3筆資料的類別如下:鄰近樣本1:類別A;鄰近樣本2:類別B;鄰近樣本3:類別A。請問模型會將這筆資料預測為哪一類別?",o:["(A)類別A;","(B)類別B;","(C)類別A與B各一半,無法分類;","(D)類別A或B,視距離遠近加權而定"]},
+                    {id:16,a:"B",q:"某團隊想採用循環神經網路(RNN)建構長期氣候數據的預測模型,以下哪一項敘述最符合使用 RNN 可能會遇到的挑戰?",o:["(A)RNN無法處理可變長度的序列輸入;","(B)RNN在長序列訓練中可能出現梯度消失,影響模型效果;","(C)RNN 無法捕捉時間上的依賴關係;","(D)RNN只能用於分類任務,不能應用於時間序列預測"]},
+                    {id:17,a:"A",q:"一間金融科技公司設計一款智慧投資系統,自動決定「買進」、「持有」或「賣出」的行動,並根據每次交易後的盈虧結果逐步優化。請問此系統最可能採用哪一種學習方法?",o:["(A)強化式學習(Reinforcement Learning);","(B)監督式學習(Supervised Learning);","(C)非監督式學習(Unsupervised Learning);","(D)遷移學習(Transfer Learning)"]},
+                    {id:18,a:"C",q:"關於 Q-Learning 與 Deep Q-Learning,下列敘述何者最正確?",o:["(A)差異在於是否使用標記資料作為學習基礎;","(B)Q-Learning可處理任意維度的狀態空間;","(C)Deep Q-Learning 透過深度神經網路近似Q值,避免了Q表在高維空間中難以擴展的問題;","(D)Deep Q-Learning 無法搭配經驗回放"]},
+                    {id:19,a:"A",q:"在訓練機器學習模型時,若任務為預測房價,應選用下列哪一種損失函數(Loss Function)來衡量預測誤差?",o:["(A)均方誤差(MSE);","(B)交叉熵損失(Cross-Entropy Loss);","(C)Hinge損失(Hinge Loss);","(D)KL散度(Kullback-Leibler Divergence)"]},
+                    {id:20,a:"A",q:"某醫院希望開發一個系統,根據患者的年齡、血壓與BMI等資訊,預測其罹患糖尿病的機率(0~1),並依據預測值是否超過0.5做出風險警示。下列哪一種模型最適合用於此分類任務?",o:["(A)邏輯迴歸(Logistic Regression);","(B)支援向量機(Support Vector Machine);","(C)決策樹(Decision Tree);","(D)K平均演算法(K-means)"]},
+                    {id:21,a:"D",q:"某金融科技公司正開發一套違約風險預測系統,需大量處理不同客戶的財務特徵資料。考量到資料特徵數量眾多,且希望提升預測的穩定性與泛化能力,下列哪一種鑑別式AI模型最適合?",o:["(A)邏輯迴歸(Logistic Regression);","(B)支援向量機(Support Vector Machine);","(C)決策樹(Decision Tree);","(D)隨機森林(Random Forest)"]},
+                    {id:22,a:"C",q:"關於變分自編碼器(Variational Autoencoder, VAE)的運作流程,下列何者敘述最為正確?",o:["(A)解碼器的任務是將低維壓縮向量分類為不同類別;","(B)編碼器將輸入資料轉換為可視化圖像以利模型學習;","(C)編碼器將資料轉換為潛在空間表示,解碼器再重建資料;","(D)編碼器利用最大邊際機率對資料進行異常點偵測"]},
+                    {id:23,a:"D",q:"下列何者不是我國數位發展部AI產品與系統評測中心對生成式AI的評測項目?",o:["(A)當責性;","(B)可靠性;","(C)隱私及資安;","(D)互動性"]},
+                    {id:24,a:"C",q:"在保持GPT-OSS模型架構不變的前提下,如果將模型參數量從20億提升至120億,並假設有足夠的訓練資料支撐,下列敘述何者最正確?",o:["(A)模型參數增加會線性提升效能;","(B)參數越多模型推理越快;","(C)較大的參數量能提升模型的表達能力與預測效能,但需足夠訓練資料支持;","(D)增加參數量不影響記憶體使用"]},
+                    {id:25,a:"C",q:"在自然語言處理任務中,為了減少訓練語料中偏見對模型的影響,下列哪種資料處理策略屬於常見的「資料去偏(Data Debiasing)」做法?",o:["(A)讓模型在訓練時隨機替換輸出;","(B)增加模型的參數量;","(C)調整或擴充訓練語料,使不同群體或類型資料的比例更加平衡;","(D)對訓練資料施加額外正則化或噪音"]},
+                    {id:26,a:"D",q:"在深度學習模型的微調(Fine-tuning)過程中,可能出現所謂的「災難性遺忘(Catastrophic Forgetting)」。此現象最可能造成哪種情況?",o:["(A)由於計算資源不足,模型無法完整收斂;","(B)微調後模型的表現變得隨機;","(C)微調後模型的部分權重產生偏移;","(D)模型過度適應微調的資料分佈,逐漸遺忘先前預訓練所獲得的廣泛知識"]},
+                    {id:27,a:"B",q:"在大型 Transformer 模型的效能優化過程中,常見的方法之一是「剪枝(Pruning)」。下列哪一項最符合該方法的核心概念?",o:["(A)將模型中所有權重按比例縮小;","(B)移除模型中影響較小或冗餘的部分權重參數,以減少模型大小並提升推理效率;","(C)在訓練時僅更新部分權重而將其他權重凍結;","(D)根據注意力分數動態跳過處理部分輸入 Token"]},
+                    {id:28,a:"D",q:"對非常長的輸入序列進行推理(Inference),Transformer 模型推理的主要計算瓶頸通常是什麼?",o:["(A)模型輸出層產生文本的過程;","(B)詞嵌入(Embedding) 查找操作;","(C)Softmax 函數的計算;","(D)自注意力層的計算和其記憶體使用,因為注意力矩陣的大小隨序列長度呈平方級增長"]},
+                    {id:29,a:"A",q:"在「可解釋人工智慧(Explainable AI, XAI)」領域中,LIME 方法最核心的應用目的是什麼?",o:["(A)解釋單一樣本(局部預測)的黑箱模型決策過程;","(B)全面提升黑箱模型整體的預測準確度;","(C)將黑箱模型轉換成完全可解釋的模型作為替代;","(D)用於生成大量擬真數據來替代訓練集"]},
+                    {id:30,a:"A",q:"在醫療診斷決策支援系統等高風險領域中,「可解釋人工智慧(XAI)」的核心價值最主要呈現在哪個面向?",o:["(A)透過提供可理解的決策依據,促進患者與醫療專業人員對系統診斷結果的信任與接受度;","(B)以可解釋性方法優化臨床資料蒐集與管理流程;","(C)利用解釋機制增強模型預測的統計顯著性與準確度;","(D)透過提供透明化的運作過程,進而減輕臨床人員負擔"]},
+                    {id:31,a:"D",q:"在金融科技公司的信貸決策系統中,導入反事實解釋(Counterfactual Explanation)時,實際部署往往伴隨技術與監管挑戰。下列哪一項最符合該情境下的核心挑戰?",o:["(A)需要建立完整的客戶行為預測模型來估算成本;","(B)必須使用聯邦學習技術保護客戶隱私;","(C)需要建構時間序列因果圖來處理動態變化;","(D)生成的反事實樣本必須滿足特徵間的因果約束和業務邏輯約束,同時確保建議的改變在現實中具有可操作性且符合公平放貸法規"]},
+                    {id:32,a:"B",q:"在統計推論中,若樣本來自母體但呈現明顯偏態分布,且樣本數有限,下列哪一項策略最能減少推估母體參數的偏誤?",o:["(A)直接使用樣本平均數與變異數估計母體參數;","(B)增加樣本數並考慮使用分位數或中位數作為中心趨勢估計;","(C)將樣本隨機重新排列後多次計算平均值;","(D)完全依賴樣本標準差來估計母體參數"]},
+                    {id:33,a:"D",q:"在工業物聯網架構中,進行設備預測性維護時,若面對異常事件發生頻率極低、樣本高度不平衡的時間序列資料,下列哪一種方法最能兼顧模型穩定性與異常偵測效能?",o:["(A)將每筆異常事件資料複製多次;","(B)對時間序列進行差分與標準化後使用SVM;","(C)使用SMOTE技術生成異常樣本;","(D)採用基於重建誤差的自編碼器模型(Autoencoder)進行異常偵測,並僅使用正常資料進行訓練"]},
+                    {id:34,a:"C",q:"在零售業進行客戶行為分析時,資料倉儲中發現多個欄位儲存相同的購買金額資訊(但單位、命名慣例及格式不一致)。針對此種跨欄位語義重疊與結構冗餘問題,下列哪一種資料處理策略最合適且具實務可行性?",o:["(A)利用資料探勘技術自動選擇最敏感欄位,其他捨棄;","(B)保留所有相似欄位,交由高階模型自動學習;","(C)建立欄位命名標準,統一金額單位與格式,進行欄位正規化與語義合併;","(D)將重複欄位視為類別欄位進行One-hot編碼"]},
+                    {id:35,a:"D",q:"某大型零售企業準備將商品推薦模型上線,發現部分商品類別(如高價商品)樣本數量極少,多數樣本集中於低價商品。若此不平衡問題未妥善處理,下列何種狀況最可能在實際推薦結果中發生?",o:["(A)模型傾向輸出稀有類別導致精確率下降;","(B)難以建立有效的線性分離邊界進而無法收斂;","(C)模型過度聚焦於稀有類別樣本;","(D)模型學到的決策邊界主要由多數類別主導,忽視了稀有類別,造成該類別的召回率(Recall)大幅降低"]},
+                    {id:36,a:"C",q:"某電商資料團隊要協助行銷部門規劃再行銷策略。目前取得資料包含使用者點擊、購買紀錄等。若團隊希望先進行探索性資料分析(EDA),下列哪一項最符合EDA的做法?",o:["(A)建立隨森林模型預測使用者是否會完成購買;","(B)使用K-means對使用者群進行分群並立即制定策略;","(C)繪製各類流量來源對轉換率的關聯圖,尋找潛在關係;","(D)對不同購物路徑設定統計假設並進行雙樣本t檢定"]},
+                    {id:37,a:"B",q:"某金融科技公司利用歷史交易資料建立風險控管模型,發現樣本間存在明顯的時間序列相關性,導致模型誤判率升高。希望同時改善詐騙比例推估的準確性並提升模型穩健性,下列哪種做法最合適?",o:["(A)擴充樣本數量,維持既有的隨機抽樣;","(B)採取時間序列敏感的抽樣策略,例如依據交易時間區間進行分層,以保存原始的時間結構特性;","(C)將資料完全隨機打散;","(D)在模型評估時針對相鄰時間區段進行誤差合併"]},
+                    {id:38,a:"C",q:"某公司建置基於檢索增強生成(RAG)的知識查詢系統。近期發現回應內容偶爾過時,且每次更新文件都需完整重建索引導致系統暫停。若要解決此問題,下列哪項做法最適合?",o:["(A)調整生成模型的回應隨機性參數;","(B)提升檢索與索引的運算效能;","(C)採用索引的增量或分段更新方式,使新資料能即時納入而不需全部重建;","(D)建立常見問題的標準答案集"]},
+                    {id:39,a:"A",q:"某醫院計畫開發住院日數預測模型。多數病人住院日數集中在3-7天,少數重症患者偏長。醫院希望既能兼顧大部分病人的預測準確度,也能確保對重症個案的預測維持穩健。下列哪種方法最符合?",o:["(A)在模型檢核時,同時呈現平均絕對誤差(MAE)與重症子群的誤差指標;","(B)僅針對一般病人樣本進行交叉驗證;","(C)將所有病人的住院日數進行標準化處理;","(D)只採用單一的整體決定係數(R²)作為判斷依據"]},
+                    {id:40,a:"D",q:"關於監督式學習與非監督式學習的目標,下列敘述何者錯誤? 1.非監督不依賴外部標籤 2.監督式不適合應用於異常偵測 3.非監督搭配少量標註即完全轉為監督式 4.監督式學習輸入與目標對應 5.所有監督式都必須要有大量完整標註資料 6.非監督式不需要目標變數",o:["(A)3、5、6;","(B)1、4、6;","(C)2、4、6;","(D)2、3、5"]},
+                    {id:41,a:"D",q:"一家旅遊平台希望建立模型預測顧客下次是否訂房。資料包含主要交通方式(火車/飛機/自駕/公車)等。下列哪一種特徵工程方法最適合處理「主要交通方式」欄位?",o:["(A)布林轉換(Boolean Conversion);","(B)序數編碼(Ordinal Encoding);","(C)數值標準化(Numerical Standardization);","(D)One-hot 編碼(One-hot Encoding)"]},
+                    {id:42,a:"C",q:"一家跨國醫療研究機構希望利用各地醫院的病患資料建立預測模型。由於法規限制,原始資料無法集中到單一伺服器。下列哪一種方法最能同時滿足「各醫院保留資料不外流」與「模型仍能跨院學習」?",o:["(A)資料匿名化;","(B)差分隱私;","(C)聯邦學習(Federated Learning);","(D)交叉驗證"]},
+                    {id:43,a:"D",q:"某公司欲建立員工離職風險預測模型,資料集中特徵數值範圍差異極大(如績效1-5、加班0-80)。為提升邏輯迴歸模型訓練效率與準確度,下列哪一種特徵工程方法最適合應用於這些數值特徵?",o:["(A)布林轉換;","(B)時間序列分解;","(C)One-hot 編碼;","(D)數值標準化(Numerical Standardization)"]},
+                    {id:44,a:"C",q:"在機器學習中,「叢集(Clustering)」方法最典型的應用情境是下列何者?",o:["(A)訓練模型來偵測未來的詐欺交易;","(B)建立模型以預測病人是否罹患特定疾病;","(C)根據顧客的消費行為與特徵,將顧客自動劃分為數個群組,以便進行差異化行銷;","(D)透過大量已標註影像訓練深度學習模型來辨識物件種類"]},
+                    {id:45,a:"C",q:"某醫院研究團隊蒐集了大量病患的「收縮壓」數據,呈常態分布。研究人員希望妥善處理可能存在的極端血壓數值。下列哪一種做法最為合適?",o:["(A)將所有極端值直接刪除;","(B)使用對數轉換將數據壓縮;","(C)透過Z分數(Z-score)或標準差範圍檢測異常值,並依研究需求決定是否調整或移除;","(D)將檢測到的離群值以Label Encoding 編碼"]},
+                    {id:46,a:"B",q:"某電商公司想預測用戶是否會購買特定商品。下列哪一種描述最符合監督式特徵選擇(Supervised Feature Selection)的概念?",o:["(A)根據特徵的整體分布進行篩選,不直接參考目標變數;","(B)評估每個特徵與目標變數之間的相關性,選擇對預測結果貢獻最大的特徵;","(C)使用模型評估特徵對預測結果的重要性;","(D)將特徵透過降維方法轉換為新特徵"]},
+                    {id:47,a:"B",q:"在訓練神經網路時,為了提升模型收斂速度與穩定性,避免梯度消失或梯度爆炸,下列哪一種做法最常被使用?",o:["(A)對輸入資料進行隨機旋轉或水平翻轉;","(B)選用ReLU或其變體作為隱藏層的啟動函數,以改善梯度傳播;","(C)減少樣本量提升訓練速度;","(D)對目標變數或特徵進行標準化"]},
+                    {id:48,a:"A",q:"若希望檢視某一連續型數據的分布情形(如集中程度、偏態或是否呈現多峰),下列哪一種應用情境最適合使用直方圖(Histogram) 來進行分析?",o:["(A)探討顧客年齡資料的整體分布特徵,並檢視是否存在異常集中或分散現象;","(B)比較不同商品在各月份的銷售額變化趨勢;","(C)追蹤公司近一年營收的時間序列變化;","(D)檢視產品價格與月銷售量之間的關聯性"]},
+                    {id:49,a:"A",q:"下列何者並非我國數位發展部 AI 產品與評測中心在評估大型語言模型安全性時,所指出的常見使用指標?",o:["(A)資料複雜性;","(B)事實正確性;","(C)偏見與歧視;","(D)惡意與濫用可能性"]},
+                    {id:50,a:"A",q:"某雲端服務公司計畫將大型語言模型部署於線上系統,並以批次推論(Batch Inference)方式處理每日上百萬筆用戶請求。下列哪一項通常不會被視為批次推論階段的主要難題?",o:["(A)如何確保訓練語料的涵蓋性與標註品質,以避免模型偏差影響輸出;","(B)當批次規模增大時,如何降低推論延遲並保持即時回應能力;","(C)在推論過程中,有效管理與分配龐大的輸入資料量以避免資源壅塞;","(D)精確安排推論任務,以提升硬體資源的利用率"]}
+                ]
+            },
+            '114_2': {
+                title: '114年第四次 - 生成式AI應用與規劃',
+                questions: [
+                    {id:1,a:"B",q:"在Low Code 平台的開發應用設計中,關於「模型(Model)」,下列敘述何者最符合實際情況?",o:["(A)模型僅扮演設計視覺化的輔助工具,對應用邏輯的影響有限;","(B)模型是用來抽象描述資料結構、業務流程與介面邏輯的核心元素,影響應用的設計與維護;","(C)模型僅依循UML等傳統建模方式,缺乏針對Low Code 環境的延展性;","(D)模型在Low Code 平台中已被自動程式碼生成全面取代"]},
+                    {id:2,a:"D",q:"企業在導入生成式AI平台時,往往需要利用分散於不同部門或機構中的大量敏感文本資料。若希望在確保隱私的前提下,仍能讓模型持續優化並降低資料外洩風險,下列哪一種方法最適合?",o:["(A)同態加密(Homomorphic Encryption);","(B)安全多方計算(Secure Multi-party Computation);","(C)零知識證明(Zero-knowledge Proofs);","(D)聯邦學習(Federated Learning)"]},
+                    {id:3,a:"B",q:"某企業利用 No Code/Low Code平台開發內部營運系統。為確保系統在跨部門流程與外部服務整合下仍具良好的可測試性(Testability),下列哪一項作法最為合適?",o:["(A)依賴平台的即時預覽快速驗證常見流程;","(B)導入可重複執行的自動化測試流程,並透過 API 或服務虛擬化進行模組化驗證;","(C)將測試聚焦於使用者介面互動與操作流程驗證;","(D)依靠使用者回饋與正式上線後的監控資料作為修正依據"]},
+                    {id:4,a:"A",q:"某社交平台嘗試結合自動提示工程(APE)與圖提示(Graph Prompting),讓AI協助分析使用者互動關係。這個過程中,下列何者為最可能遇到的挑戰?",o:["(A)圖結構轉換為文字提示時,可能導致部分關聯資訊遺失;","(B)APE在圖資料上無法產生任何提示內容;","(C)圖轉文字後能完整保留所有上下文,對推理不造成影響;","(D)Graph Prompting 僅能處理線性路徑"]},
+                    {id:5,a:"D",q:"在超長上下文任務中使用自動提示工程(APE)時,可能面臨的最大限制是什麼?",o:["(A)迭代優化難以因應上下文的不斷變動;","(B)模型的記憶容量有限,無法完整保留所有長篇資訊;","(C)提示內容難以有效分解;","(D)回饋機制通常僅針對局部片段,難以全面評估最終輸出品質"]},
+                    {id:6,a:"B",q:"某設計團隊計畫在短時間內完成一款行動應用程式,必須同時達到高度個人化體驗、快速生成介面與行銷內容。若結合 No Code/Low Code平台與生成式AI技術,以下哪一種整合策略最能符合目標?",o:["(A)使用生成式AI自動產生API呼叫與元件配置,並手動整合;","(B)透過生成式AI在No Code平台中自動建立介面模板,並結合使用者數據即時生成個人化功能與行銷推播內容;","(C)在No Code平台中導入生成式AI,快速建立跨專案可重用的通用模組;","(D)在No Code平台中完全依賴生成式AI自動產生所有應用功能"]},
+                    {id:7,a:"C",q:"某團隊希望讓 AI自動查詢GitHub上的程式碼庫,並生成摘要。開發者決定透過Model Context Protocol (MCP)來實現。在此情境下,MCP運作流程的正確順序為何?",o:["(A)MCP Server→AI Host→MCP Client→資料查詢→結果回傳;","(B)MCP Client→AI Host→MCP Server→資料查詢→結果回傳;","(C)AI Host→MCP Client→MCP Server→資料查詢→結果回傳;","(D)AI Host→MCP Server→MCP Client→資料查詢→結果回傳"]},
+                    {id:8,a:"C",q:"在Agent-to-Agent (A2A)架構中,不同代理人之間會分工合作。一般而言,下列敘述何者最符合Client Agent 與Remote Agent 的互動流程?",o:["(A)Remote Agent 主動分派任務給Client Agent;","(B)由人工事先設定處理任務的先後順序;","(C)Client Agent 發起任務,Remote Agent 執行並回傳結果;","(D)Client Agent 與Remote Agent 同時處理任務並同步處理結果"]},
+                    {id:9,a:"B",q:"在導入生成式AI的應用規劃中,上下文工程(Context Engineering)的核心目的為何?",o:["(A)縮短模型訓練時間;","(B)優化提示與上下文;","(C)增加模型參數數量;","(D)優化 Fine-tuning 正確率"]},
+                    {id:10,a:"B",q:"某公司在導入生成式AI時,測試人員刻意在輸入的上下文中放入互相矛盾的資訊(例如:同一位員工被描述為「入職三年」與「入職五年」)。這種情況下,最常見的模型行為會是什麼?",o:["(A)永遠選擇第一段資訊作為答案依據;","(B)可能生成幻覺或隨機採信其中一方的內容;","(C)拒絕回答,並要求提供更一致的輸入;","(D)自動判斷並只選擇正確的資訊"]},
+                    {id:11,a:"A",q:"Agentic AI 在解決方案圖譜(Solution Graph)上尋找最佳解決路徑時,通常會使用什麼樣的搜尋策略?",o:["(A)使用廣度優先、深度優先或最佳優先等演算法進行探索;","(B)每一步都隨機選擇動作反覆嘗試;","(C)只執行事先假定的一條路徑,失敗就停止;","(D)完全依靠LLM一次性推斷最優完整路徑"]},
+                    {id:12,a:"C",q:"某企業考慮將開源大型語言模型自行部署在本地伺服器以取代雲端服務。下列何者最能代表本地部署對企業的實際好處?",o:["(A)可以達到無運算成本;","(B)模型的預測能力會比在雲端運行時更精準;","(C)可確保輸入模型的敏感資料不會傳輸給第三方,提升資料隱私和自主控制;","(D)以上皆是"]},
+                    {id:13,a:"D",q:"關於GitHub Copilot,下列敘述何者正確?",o:["(A)基於程式碼片段查詢工具,透過後端搜尋資料庫提供建議;","(B)僅適用於GitHub上的開源專案;","(C)利用靜態分析技術推導下一步程式碼;","(D)由OpenAI的Codex模型提供技術支援,可即時在開發者編輯時給出整行或整個函式建議"]},
+                    {id:14,a:"B",q:"某電商公司導入Agentic AI 來處理客服工作。測試發現Agent 在回答產品 FAQ 時經常出錯,且無法幫客戶修改訂單。最可能是因為缺少下列哪兩項工具或技術?",o:["(A)API調用 + 任務規劃器;","(B)向量資料庫檢索(Vector Retrieval) + API調用(API Calling);","(C)向量資料庫檢索 + 任務規劃器;","(D)任務規劃器 + 溫度參數設定"]},
+                    {id:15,a:"B",q:"某客服自動回應系統希望根據不同客戶群體調整回覆風格。在兼顧即時性與效果的前提下,下列哪一種方案最適合?",o:["(A)直接微調預訓練模型針對每個客戶群體分別訓練不同風格模型;","(B)利用控制變量(Control Tokens)或風格標籤在同一模型內動態調整風格;","(C)利用生成對抗網路生成不同風格文本;","(D)採用規則式替換方法替換回覆詞彙"]},
+                    {id:16,a:"D",q:"在建置多代理大型語言模型系統時,如果沒有清楚定義每個代理的任務啟動條件和角色分工,最可能出現什麼問題?",o:["(A)回覆內容前後不連貫;","(B)不同代理的答案互相衝突;","(C)系統陷入無限對話循環;","(D)多個代理重複做同樣的任務,造成效率低落"]},
+                    {id:17,a:"D",q:"某公司部署結合 Fine-tuning 與檢索增強生成(RAG)的語言模型系統作為內部文件助理。系統需同時確保回覆語氣一致、即時查詢新文件、維持效能穩定。下列哪一種策略最合適?",o:["(A)每週重新Fine-tune模型;","(B)完全依靠基礎模型與RAG,不進行Fine-tune;","(C)每日進行增量Fine-tune;","(D)保留語氣相關 Fine-tuning,僅透過檢索系統更新文件內容,不頻繁改動模型"]},
+                    {id:18,a:"D",q:"某客服系統在回覆「訂單取消政策」時,即使溫度固定為0.6,回覆品質仍常出現差異。調查顯示檢索到的政策有時過時,且Prompt約束不足。若要優先改善品質波動,應先解決下列哪一項問題?",o:["(A)調整溫度參數;","(B)加強 Prompt設計;","(C)優化微調語料;","(D)提升檢索系統品質,確保取得的政策內容正確且最新"]},
+                    {id:19,a:"B",q:"某醫院智慧系統流程為:語音辨識(ASR) → LLM生成 → 查詢醫療資料庫API。醫師詢問「術後復健流程」時系統誤判為「術前注意事項」。已排除ASR錯誤,下列何者最可能是錯誤來源?",o:["(A)醫療資料庫API對應規則設計不清;","(B)LLM的Prompt 缺乏明確指示,導致語意分類判斷錯誤;","(C)查詢API回傳速度過慢;","(D)LLM 未經醫療領域微調"]},
+                    {id:20,a:"D",q:"某醫院目的是協助醫師從胸腔X光影像中判斷是否存在肺炎徵兆,卻誤將生成式 AI模型運用於影像診斷。下列哪一項最可能成為主要風險?",o:["(A)僅在文字表達上有差異,不影響診斷;","(B)僅會降低生成報告的完整性;","(C)差異僅影響效率,不會造成誤診風險;","(D)模型可能生成與實際影像不符的診斷結論,導致誤判並引發醫療與法律風險"]},
+                    {id:21,a:"A",q:"智慧車載語音助理流程:ASR辨識 → LLM回答並查詢API。發現ASR對汽車術語辨識錯誤高;LLM回覆不精確。若目標是「優先提升準確性與回答品質」,最合理執行順序為何? 1.微調ASR 2.微調LLM並加入RAG 3.優化系統架構降低延遲 4.動態調整生成溫度",o:["(A)1→2→4→3;","(B)2→1→3→4;","(C)1→3→2→4;","(D)3→1→2→4"]},
+                    {id:22,a:"C",q:"一家顧問公司使用生成式AI協助撰寫數據分析報告。生成的報告多半僅遵循固定段落結構替換關鍵詞,未能展現多樣化推理。造成這種現象的最合理解釋為何?",o:["(A)模型缺乏對字體排版的優化能力;","(B)測試資料涵蓋過多統計圖表;","(C)模型過度依賴訓練語料中的常見報告範式,導致生成結果以樣板化結構取代真正的推理;","(D)模型因無法正確辨識頁碼與標題層級"]},
+                    {id:23,a:"D",q:"在應用零樣本提示(Zero-Shot Prompting)時,下列哪一種情境最可能因缺乏示範而失敗,出現語意錯誤或結構錯誤的輸出?",o:["(A)要求模型判斷一段影評文字的情感傾向;","(B)要求模型將一段新聞摘要濃縮為一句話;","(C)要求模型將一段繁體中文翻譯成英文;","(D)要求模型從表格中擷取所有城市的最高氣溫"]},
+                    {id:24,a:"D",q:"某保險公司計畫導入內部合約查詢系統。高層特別強調客戶資料隱私與合規風險控管,即使需要投入較多資源也必須確保資料不會外洩。下列哪一種策略最符合?",o:["(A)導入開源模型並由IT團隊自建,後續再補強隱私;","(B)設定準確率 KPI,並透過MVP 驗證成效;","(C)優先使用雲端大型API模型快速部署;","(D)投入資源自訓並私有化部署LLM,並同步建立自動化風控機制"]},
+                    {id:25,a:"B",q:"某新創公司開發圖像描述生成系統。為了讓產生的描述文字能與圖片資訊精準對應,下列哪一種設計思路最關鍵?",o:["(A)強化語言模型的句法與流暢性;","(B)在生成過程中結合圖片特徵與語言建模,讓模型同時利用影像內容與文字資訊;","(C)調整生成策略以提升輸出文字的合理性;","(D)專注於文字序列上下文的建模"]},
+                    {id:26,a:"C",q:"某電商平台希望生成的商品描述在風格與用詞上保持一致性,但不需要新增專業知識。下列哪種方法最適合?",o:["(A)擴充語料庫並微調模型;","(B)增加提示詞複雜度;","(C)降低生成溫度,以減少隨機性並提升風格一致性;","(D)使用全連接神經網路對生成結果後期篩選"]},
+                    {id:27,a:"C",q:"某企業已建置 AI語音記錄系統,希望整合生成式AI進行「會議即時摘要」。下列哪一種策略最能提升摘要的語意品質與使用價值?",o:["(A)使用語音轉文字模型即時輸出逐字稿並轉入GPT摘要;","(B)將語音逐段切分並建立關鍵字索引;","(C)將語音轉文字後標註發言角色與主題邊界,結合語意分群進行動態摘要;","(D)將所有語音內容儲存為完整紀錄"]},
+                    {id:28,a:"B",q:"開發智慧客服系統,研發團隊嘗試使用不同的提示設計。下列哪一個提示最符合「少樣本提示(Few-Shot Prompting)」的設計原則?",o:["(A)「請回答顧客詢問:如何申請退貨?」;","(B)「以下是兩組客服對話範例,請依照相同風格回覆新的顧客問題」;","(C)「請逐步分析顧客投訴的原因並生成回覆」;","(D)「請以正式的語氣回覆顧客的提問」"]},
+                    {id:29,a:"C",q:"某投資公司導入生成式AI用於即時分析股市波動。若希望AI能兼顧「即時性」與「可靠性」,下列哪一項設計最能有效提升AI表現?",o:["(A)將AI 系統連結至公司內部歷史交易資料庫;","(B)調整模型的回應邏輯優先輸出最新行情;","(C)建立與外部即時行情來源同步的查詢模組,確保AI能即時擷取最新金融數據;","(D)增加訓練資料中模擬的金融危機案例"]},
+                    {id:30,a:"A",q:"某物流公司計畫導入AI系統改善客服與配送效率。專案團隊規劃了四個步驟:1.建立對話邏輯;2.明確定義目標與KPI;3.蒐集與清理資料;4.評估選擇AI技術供應商。正確的執行順序為何?",o:["(A)2→3→4→1;","(B)3→2→1→4;","(C)2→1→3→4;","(D)1→4→3→2"]},
+                    {id:31,a:"B",q:"某跨國電商企業導入生成式AI處理客服。資安與法遵部門擔心AI可能洩漏個資。若要在導入初期優先避免觸法風險,下列哪一項措施最符合要求?",o:["(A)在加密環境下導入完整個資並嚴格控管;","(B)實施資料最小化與去識別化,確保AI在訓練與生成過程中不直接處理或暴露敏感個資;","(C)強化模型的回覆審查流程;","(D)設定AI的角色與回覆範圍"]},
+                    {id:32,a:"A",q:"某國際銀行導入生成式AI彙整跨國合規規範。由於各國條文表述不同且專業性高,若要確保知識庫能維持正確性與一致性,下列哪一項AI能力最為關鍵?",o:["(A)具備跨語言專業術語對齊與條文語意抽取能力,能正確辨識不同國家規範間的對應與差異;","(B)能自動最佳化文件檢索效率;","(C)能將合規文件轉換為多種輸出形式;","(D)具備根據歷史案例生成合規解釋的能力"]},
+                    {id:33,a:"C",q:"在企業導入MLOps的過程中,下列何者為 No Code 平台最能有效解決的挑戰?",o:["(A)自動化大量資料的標註與前處理;","(B)提升運算基礎設施的可擴展性;","(C)透過可視化建模介面,降低技術門檻並促進跨部門協作;","(D)提供進階特徵工程能力"]},
+                    {id:34,a:"B",q:"某醫療機構計畫導入生成式AI協助撰寫病歷摘要。在技術測試階段,為確保系統能安全應用於臨床,最應優先關注下列哪一項指標?",o:["(A)資料儲存與存取架構的完整性;","(B)生成內容的醫療準確性與臨床一致性,避免出現錯誤或誤導性資訊;","(C)模型在不同病例語境下的泛化能力;","(D)系統回應時間的穩定性"]},
+                    {id:35,a:"B",q:"在即時客服系統的效能測試中,若針對延遲測試(Latency Testing)進行評估,下列哪一項指標最能反映系統是否符合用戶即時互動需求?",o:["(A)AI模型在同一分鐘內可完成的回覆訊息數量;","(B)客戶從輸入問題到收到第一個完整回應所需的時間;","(C)客服系統能連續提供服務的運行時長;","(D)AI產生回答時用詞的多樣性與表達創意程度"]},
+                    {id:36,a:"B",q:"某航空公司導入生成式AI客服。有人員透過惡意提示試圖讓系統洩漏內部安檢流程。下列何者為降低提示攻擊(Prompt Injection)風險的最佳策略?",o:["(A)導入輸入檢測與回應審核流程;","(B)限制AI 可回應的主題範圍,使系統僅回答非敏感的航班與票務查詢,避免處理內部或敏感流程資訊;","(C)隨機變化回覆內容;","(D)擴充與更新資料來源"]},
+                    {id:37,a:"A",q:"在機器學習模型的實務應用中,常會出現數據漂移(Data Drift)的情況。此現象主要是指下列哪一種情況?",o:["(A)訓練時使用的資料分佈,與部署後實際輸入資料的統計特徵隨時間逐漸出現差異,導致模型表現衰退;","(B)在資料前處理過程中造成樣本資訊量下降;","(C)模型對訓練數據擬合過度;","(D)後端資料庫欄位定義調整導致不一致"]},
+                    {id:38,a:"C",q:"某銀行導入生成式AI放貸審核系統。測試發現模型對不同族群的核准率存在顯著差異,可能引發演算法偏見問題。為降低此風險,下列哪一項措施最合適?",o:["(A)提升模型運算速度與效能;","(B)全面移除與申貸人身份相關的敏感屬性;","(C)導入資料與結果的公平性檢測流程,並依合規規範調整模型或決策邏輯;","(D)減少訓練樣本數量"]},
+                    {id:39,a:"A",q:"在提示工程中,Chain-of-Thought(CoT)與 Tree of Thoughts (ToT)各適用於不同的情境。情境一:客服助理協助查詢退款;情境二:策劃團隊考量多條件比較方案。分別適合哪一種?",o:["(A)情境一採用CoT,情境二採用ToT;","(B)情境一採用ToT,情境二採用CoT;","(C)情境一與情境二都適合CoT;","(D)情境一與情境二都適合ToT"]},
+                    {id:40,a:"D",q:"在生成式AI的提示工程中,Graph Prompting 在處理複雜關係資料時,為何通常比 Chain-of-Thought (CoT)更有效?",o:["(A)Graph Prompting 幾乎不需要推理;","(B)僅需單次提示即可避免多輪推理誤差;","(C)生成速度通常更快;","(D)Graph Prompting 能捕捉非線性結構與上下文關聯,適合處理網絡化資訊"]},
+                    {id:41,a:"A",q:"在少樣本提示(Few-shot Prompting)僅能提供1-2個範例的情況下,若遇到領域偏移(Domain Shift),下列何者為模型最可能面臨的核心挑戰?",o:["(A)範例數量過少,無法涵蓋新領域的多樣性,導致模型泛化不足;","(B)範例表徵有限,模型容易依賴單一樣本特性而降低適應力;","(C)範例覆蓋不足,使模型難以抽取跨領域的穩定模式;","(D)範例資訊過於稀缺,模型缺乏應對不同輸入情境的能力"]},
+                    {id:42,a:"A",q:"某金融機構導入檢索增強生成(RAG)模型。考慮引入知識蒸餾(Knowledge Distillation, KD)技術,下列何者為帶來的主要效益?",o:["(A)讓小型模型學習大型模型的知識,在降低運算成本的同時維持檢索與生成品質;","(B)只能應用於語音或影像辨識;","(C)因為RAG已有檢索機制,因此無需額外蒸餾知識;","(D)僅能依賴特定 API 供應商才能使用"]},
+                    {id:43,a:"D",q:"在評估大型語言模型(如7B、13B、175B參數規模)時,模型規模對基準測試(Benchmark)結果的影響,下列哪一種說法最為恰當?",o:["(A)小模型在正確調整下能超越大模型,因此模型大小並不重要;","(B)大模型在多數情境下表現較好,但在特定任務上略遜於小模型;","(C)模型規模與基準測試結果完全無關;","(D)模型越大,Benchmark結果可能提升,但幅度取決於訓練數據品質與資源配置"]},
+                    {id:44,a:"C",q:"在AI應用設計中,Model Context Protocol (MCP)與檢索增強生成(RAG)都能擴展模型能力,兩者的核心差異主要為下列何者?",o:["(A)MCP主要用於補足訓練資料不足;","(B)MCP能標準化連接資源但仍需依賴向量資料庫;","(C)RAG 常用於擴展知識庫內容,而MCP更著重於動態工具與API 呼叫的整合;","(D)RAG透過統一協議提升回答相關性"]},
+                    {id:45,a:"A",q:"下列哪一個資料集專門設計用於測試大型語言模型在多領域、多任務語言理解中,涵蓋人文、科學與社會科學等領域,而非專門用於數學推理或中文專業知識?",o:["(A)MMLU;","(B)GSM8K;","(C)MATH;","(D)C-Eval"]},
+                    {id:46,a:"D",q:"某智慧工廠導入生成式AI協助產線工程師。下列哪一項並非團隊在系統設計中加入Guardrails(防護機制)的主要目的?",o:["(A)檢查工程師輸入內容,避免觸發錯誤;","(B)過濾與驗證AI輸出的維修指引;","(C)確保生成的操作建議符合法規與安全規範;","(D)完整重建並追蹤 AI 模型的全部推理過程"]},
+                    {id:47,a:"B",q:"某顧問公司導入生成式AI協助團隊快速檢索法規文件。團隊決定對文件進行文本切分(Chunking)的主要目的為何?",o:["(A)讓模型在回答時能加快推理速度;","(B)提高檢索相關性與降低長上下文噪音;","(C)降低系統記憶體和硬體資源的負擔;","(D)使模型在生成回覆時更具創造性"]},
+                    {id:48,a:"A",q:"某開發團隊在建置企業內部知識檢索系統時,選擇採用多向量檢索器(Multi-vector Retriever),下列何者為協助提升系統查詢完整性與精準度的主要方式?",o:["(A)支援同時處理多種資訊表示,提升跨文本型態的檢索效果;","(B)透過多向量壓縮降低儲存成本;","(C)以切分並過濾文件片段減少Token負擔;","(D)透過調整生成階段溫度參數使模型更穩定"]},
+                    {id:49,a:"D",q:"在Agentic AI 的架構中,解決方案圖譜(Solution Graph)常被用來輔助代理的任務執行,其主要作用為何?",o:["(A)完全取代語言模型的推理;","(B)僅用於保存代理的輸出結果;","(C)限制代理在既定流程內;","(D)作為代理在執行過程中的參考框架,用於組織決策步驟並支援任務推理"]},
+                    {id:50,a:"C",q:"小明想開發一個部落格寫作工具,讓用戶輸入文章開頭後,系統自動幫忙寫出後續內容。若要實現這樣的功能,最適合選擇下列哪一類任務?",o:["(A)序列到序列建模(Sequence-to-Sequence Modeling);","(B)遮罩語言建模(Masked Language Modeling);","(C)生成式語言建模(Text Generation),依據上下文持續產生新的內容;","(D)文本分類(Text Classification)"]}
+                ]
+            },
+            '115_1': {
+                title: '115年第一次 - 人工智慧基礎概論',
+                questions: [
+                    {id:1,a:"D",q:"下列何者不屬於資料整合(Data Integration)的主要目的?",o:["(A)統一不同來源資料的格式與欄位定義,以確保分析一致性;","(B)識別並處理重複資料,避免影響模型訓練結果;","(C)整併多來源資料,以提升資料完整性與應用價值;","(D)依資料保存政策延長原始資料留存期限,以利未來可能的分析需求"]},
+                    {id:2,a:"D",q:"某智慧城市專案導入AI技術,以優化垃圾收集路線調度並即時監測空氣品質變化。系統需持續蒐集環境數據與設備狀態。下列何種技術最直接支援上述需求?",o:["(A)專家系統(Expert System);","(B)決策支援系統(Decision Support System);","(C)啟發式決策引擎(Heuristic Decision Engine);","(D)感知器網路(Sensor Network)"]},
+                    {id:3,a:"D",q:"下列何者不符合非監督式學習(Unsupervised Learning)的典型特徵?",o:["(A)模型可依據資料中的特徵相似性進行自動分群;","(B)訓練過程中不需仰賴事先定義的標籤資料;","(C)常用於探索資料的潛在結構或隱含模式;","(D)模型主要學習輸入特徵與既定目標標記之間的對應關係"]},
+                    {id:4,a:"C",q:"某保險公司建立AI理賠金額預測模型。歷史理賠資料存在少數極端高額案件。資料科學團隊規劃進行離群值處理,下列何者最不適當?",o:["(A)依統計準則評估後再決定是否調整;","(B)採用截尾(Trimming)處理極端值;","(C)使用 One-hot編碼(One-hot Encoding)將離群值轉換為類別特徵以改善數值穩定性;","(D)結合領域知識評估其合理性"]},
+                    {id:5,a:"B",q:"某銀行建立AI詐欺交易偵測模型,詐欺樣本比例極低。團隊評估採用SMOTE改善訓練資料分佈。下列何者最符合SMOTE技術的主要功能?",o:["(A)透過隨機刪除部分正常交易資料,以降低類別失衡程度;","(B)依據少數類別樣本的特徵空間,合成產生新的少數類別樣本;","(C)調整模型的損失函數權重;","(D)以交叉驗證方式重新分割資料集"]},
+                    {id:6,a:"C",q:"資料科學團隊在模型訓練前,需對數值特徵進行標準化。為確保模型評估結果具真實性並避免資料洩漏(Data Leakage),下列何者為最適當的作法?",o:["(A)於資料分割前對完整資料集進行標準化處理;","(B)先分割訓練資料和測試資料,並各自獨立計算統計量後進行標準化;","(C)先分割訓練資料和測試資料,僅以訓練資料計算統計量,再套用至測試資料;","(D)僅對訓練資料進行標準化處理"]},
+                    {id:7,a:"C",q:"某電信公司預測用戶流失風險,包含「資費方案類型」等類別型特徵。下列何者最直接用於將類別型特徵轉換為模型可處理的數值格式?",o:["(A)資料分群(Data Clustering);","(B)特徵交叉(Feature Cross);","(C)One-hot編碼(One-hot Encoding);","(D)寬深模型(Wide and Deep)"]},
+                    {id:8,a:"D",q:"某零售企業建置模型預測顧客購買機率,資料同時包含大量稀疏類別特徵與數值型特徵。團隊希望模型既能學習過去規律,也能預測未出現組合。哪一種模型架構最適合?",o:["(A)線性迴歸;","(B)決策樹;","(C)支援向量機;","(D)寬深模型(Wide and Deep)"]},
+                    {id:9,a:"A",q:"某影音串流平台建立神經網路模型,輸出層需將結果轉換為各類別的機率分佈。下列哪一種函數最適合用於模型輸出層?",o:["(A)Softmax 函數(Softmax Function);","(B)Sigmoid函數(Sigmoid Function);","(C)線性函數(Linear Function);","(D)ReLU函數(Rectified Linear Unit Function)"]},
+                    {id:10,a:"A",q:"某設計公司導入生成式AI自動產生產品概念圖。模型必須具備學習資料特性並生成新樣本的能力。下列哪一種模型技術最符合?",o:["(A)隱變量自編碼器(Variational Autoencoder, VAE);","(B)隨機森林;","(C)K-近鄰演算法;","(D)貝氏網路"]},
+                    {id:11,a:"B",q:"某企業導入生成式AI自動產出會議摘要,並規劃額外建置一套AI系統評估摘要內容正確性。下列何者為此AI系統的核心目標?",o:["(A)自動新增專業名詞與技術指標;","(B)判斷摘要是否遺漏關鍵資訊或出現語意錯誤;","(C)調整語音轉文字結果;","(D)自動標註摘要的關鍵字與主題標籤"]},
+                    {id:12,a:"B",q:"ChatGPT、Gemini等對話型生成式AI工具所依據的基礎模型技術,下列何者正確?",o:["(A)決策樹(Decision Tree);","(B)大型語言模型(Large Language Model, LLM);","(C)生成對抗網路(GAN);","(D)圖卷積網路(GCN)"]},
+                    {id:13,a:"A",q:"根據《金融機構運用人工智慧技術作業規範》,金融機構於使用人工智慧提供金融服務並直接與消費者互動時,下列何者非必要揭露之資訊?",o:["(A)該服務之AI 模型原始程式碼;","(B)服務適用對象與用途範圍;","(C)該服務是否為AI自動完成;","(D)該服務是否提供替代方案"]},
+                    {id:14,a:"B",q:"下列哪一項「AI技術應用與產業領域」的對應最為恰當?",o:["(A)利用AI分析商場紀錄以預測股市——智慧交通;","(B)使用AI進行設備故障預測與預防性維護——智慧製造;","(C)以AI模型推薦會員升級方案——智慧醫療;","(D)利用AI分析社群互動以提升診斷——金融服務業"]},
+                    {id:15,a:"A",q:"在資料處理中,下列何者屬於「結構化數據」的例子?",o:["(A)儲存在MySQL 資料庫中的訂單記錄;","(B)以JSON格式儲存的商品資訊;","(C)用XML 標註的產品目錄;","(D)儲存在純文字檔案中的客服對話紀錄"]},
+                    {id:16,a:"C",q:"關於敘述性統計指標,下列敘述何者最為正確?",o:["(A)中位數能有效反映極端值對資料分佈的影響;","(B)標準差越大代表資料越集中;","(C)百分位數(Percentile)主要用於衡量資料在整體分布中的相對位置;","(D)平均值適合描述包含離群值的資料"]},
+                    {id:17,a:"A",q:"某企業資料分析人員需針對不同型態數據選擇視覺化工具。下列哪一種情境最適合使用直方圖(Histogram)?",o:["(A)檢視顧客年齡資料在不同區間的集中情形;","(B)分析產品售價與銷售量之間的關聯程度;","(C)比較各產品類別的年度銷售總額;","(D)在地圖上標示地理分布位置"]},
+                    {id:18,a:"B",q:"某電商平台工程師需在已排序的陣列 [3,8,14,19,21,27,33,45,52] 中定位 27，採用標準二分搜尋，最多需要比較幾次?",o:["(A)2次;","(B)3次;","(C)4次;","(D)5次"]},
+                    {id:19,a:"A",q:"某物流公司導入強化式學習優化車隊調度。模型會依據不同配送狀態動態調整行動選擇方式,使決策結果逐步朝較佳績效收斂。此調整行為最符合哪項核心機制?",o:["(A)調整策略函數以改變行動選擇機率;","(B)更新訓練資料分布;","(C)重新分群狀態資料;","(D)建立正確決策標籤進行誤差修正"]},
+                    {id:20,a:"B",q:"某團隊訓練影像分類模型,訓練資料準確率98%,測試資料僅72%。若希望提升模型對新資料適應能力並增加多樣性,下列何者最適合?",o:["(A)增加模型的深度與參數量;","(B)對訓練影像進行旋轉、翻轉等隨機變化;","(C)提高訓練速度;","(D)僅保留表現較好的訓練資料"]},
+                    {id:21,a:"D",q:"某時尚品牌導入生成式AI系統自動產生服裝草圖。重視生成結果的穩定性與多樣性控制能力。下列哪一種模型技術較為適合?",o:["(A)支援向量機(SVM);","(B)生成對抗網路(GAN);","(C)決策樹;","(D)擴散模型(Diffusion Model)"]},
+                    {id:22,a:"C",q:"某製造業工廠規劃導入AI監控系統分析設備感測數據。需在缺乏完整異常標註資料下辨識異常狀態並發出預警。下列何種技術較為適合?",o:["(A)使用支援向量機(SVM);","(B)以決策樹學習判斷規則;","(C)採用變分自編碼器(VAE)學習正常資料分佈;","(D)使用生成對抗網路直接預測標籤"]},
+                    {id:23,a:"B",q:"在AI推論服務架構設計中,關於「批次推論」與「即時推論」的敘述何者最正確?",o:["(A)批次通常同步,即時多採非同步;","(B)批次推論多用於延遲容忍度較高的大規模資料處理,通常以吞吐量最佳化為優先;即時推論則著重於請求回應時間的穩定性與低延遲特性;","(C)批次僅適用影像類模型;","(D)即時推論通常限制單筆資料輸入"]},
+                    {id:24,a:"D",q:"某企業導入大型語言模型作為客服助理,規劃導入人類反饋強化學習(RLHF)。下列何者最不屬於RLHF階段的典型技術活動?",o:["(A)透過人工評估方式建立偏好資料;","(B)訓練一個能依據人類偏好判斷輸出品質的模型;","(C)依據品質評估結果調整模型生成策略;","(D)以未標註語料為主進行長週期表示學習訓練,以提升基礎語言建模能力"]},
+                    {id:25,a:"A",q:"在大型語言模型(LLM)的推論服務中,關於批次處理(Batching)機制的影響,下列敘述何者最正確?",o:["(A)Batching 可提升加速器資源使用效率並增加整體吞吐量(Throughput),但在部分情境下可能對單筆請求延遲造成影響;","(B)Batching 主要用於加快單筆請求回應時間;","(C)Batching 效益主要來自降低記憶體使用量;","(D)Batching 在低併發請求下仍能明顯提升效能"]},
+                    {id:26,a:"C",q:"在可解釋 AI(XAI)的分類架構中,LIME 屬於哪一類解釋技術?",o:["(A)內建可解釋模型;","(B)對話式解釋系統;","(C)後處理模型解釋(post-hoc):對已訓練模型提供外部解釋;","(D)代理模型技術"]},
+                    {id:27,a:"C",q:"SHAP (SHapley Additive exPlanations)值常用於分析機器學習模型的輸出行為。下列何者最符合SHAP值所提供的資訊?",o:["(A)各特徵對損失函數收斂速度的影響程度;","(B)依據特徵對模型整體準確率的影響自動篩除變數;","(C)在單一預測結果中,各輸入特徵對最終輸出所產生的貢獻分配;","(D)透過調整特徵權重降低計算複雜度"]},
+                    {id:28,a:"C",q:"在金融業導入AI模型與可解釋性技術時,反事實解釋(Counterfactual Explanation)最符合下列哪一種應用?",o:["(A)分析整體客戶群信用風險分布;","(B)回溯歷史呆帳案例;","(C)分析在模型不變的前提下,客戶申請資料變動對授信決策結果的影響;","(D)推薦最適合的金融商品以提升交叉銷售"]},
+                    {id:29,a:"B",q:"在深度學習模型的分析與驗證過程中,「顯著性圖(Saliency Map)」最符合下列何者主要用途?",o:["(A)量化各輸入特徵對模型整體預測準確度的平均影響程度;","(B)標示輸入資料中對單一預測結果影響較大的區域或部分;","(C)評估在不同模型參數設定下預測結果的穩定性;","(D)比較不同模型架構的泛化能力差異"]},
+                    {id:30,a:"A",q:"某商業銀行想建立洗錢行為檢測系統,擁有過去5年包含已確認洗錢案例和正常交易的記錄。希望自動識別新交易,使用哪種方法最為適合?",o:["(A)監督式學習的分類問題;","(B)非監督式學習的分群問題;","(C)強化式學習;","(D)非監督式學習的關聯規則挖掘"]},
+                    {id:31,a:"A",q:"某農場收集作物影像,但只有30%有病害類別標註。農場希望充分利用所有資料來訓練病害識別模型。這種情況最適合使用哪一種學習方法?",o:["(A)半監督式學習(Semi-supervised Learning);","(B)監督式學習;","(C)非監督式學習;","(D)強化式學習"]},
+                    {id:32,a:"B",q:"某環保局想建立AI系統分析影像識別煙霧。系統需要在影像中找出煙霧區域並標示其位置和範圍。這個應用主要屬於哪個技術領域?",o:["(A)影像分類;","(B)物件偵測,找出煙霧位置並用方框標示;","(C)影像分割;","(D)人臉辨識"]},
+                    {id:33,a:"D",q:"某公車系統想預測到站時間,考量路況複雜,傳統RNN難以保留較早期的重要資訊。下列哪種架構最能解決這個問題?",o:["(A)卷積神經網路(CNN);","(B)自編碼器(AE);","(C)全連接神經網路(FCNN);","(D)長短期記憶網路(LSTM),改善RNN的長期記憶問題"]},
+                    {id:34,a:"C",q:"某保險公司希望建立AI系統自動識別可疑詐欺案件。由於內部缺乏專業人員且需快速上線驗證,下列哪一種平台類型最適合?",o:["(A)從零開始建立深度學習框架;","(B)採用開源機器學習框架;","(C)使用雲端AutoML平台進行自動化模型訓練;","(D)購買現成的詐欺偵測軟體套件直接部署"]},
+                    {id:35,a:"C",q:"某市政府規劃釋出市民用電資料供學術研究,考量資料涉及可識別個人之資訊。下列哪一種資料處理方式最為適當?",o:["(A)提供完整資料集並透過合約約定;","(B)僅保留用電數值資料,移除所有其他欄位;","(C)對具識別風險的資料欄位進行轉換處理,並移除直接識別資訊;","(D)僅將資料加密後提供"]},
+                    {id:36,a:"A",q:"某電子製造公司建置AI視覺檢測系統辨識PCB缺陷。模型設計侷限於特定應用範圍,無法直接遷移至其他決策任務。依人工智慧能力範疇分類,最符合何者?",o:["(A)弱AI(Weak AI/Narrow AI);","(B)強 AI (Strong AI);","(C)通用人工智慧(AGI);","(D)超級人工智慧(ASI)"]},
+                    {id:37,a:"B",q:"某紡織製造公司導入AI系統檢測瑕疵。近期發現系統在尖峰時段容易出現判定延遲,影響製程節奏。若要優先改善此問題,下列哪一種做法最適合?",o:["(A)擴充資料儲存容量;","(B)強化即時資料處理與推論計算資源配置,以降低延遲風險;","(C)調整資料格式標準;","(D)增加資料驗證與清理機制"]},
+                    {id:38,a:"B",q:"某果園計畫導入AI系統分析果實特徵資訊,評估成熟狀態。這個系統主要屬於哪一個應用領域?",o:["(A)自然語言處理;","(B)電腦視覺(Computer Vision);","(C)語音識別;","(D)推薦系統"]},
+                    {id:39,a:"D",q:"某企業評估導入機器學習技術。下列哪一項應用情境與機器學習類型的搭配最為適當?",o:["(A)醫療影像少量標註與大量未標註訓練——監督式學習;","(B)推薦系統利用歷史點擊標籤——非監督式學習;","(C)詐欺交易透過損失作為回饋訊號持續調整——監督式學習;","(D)股價資料將變動模式劃分為若干趨勢型態,且未使用人工標註——非監督式學習(Unsupervised Learning)"]},
+                    {id:40,a:"A",q:"某製造業公司建置機器學習模型預測瑕疵品。瑕疵品比例極低,若希望更有效衡量模型對瑕疵品的辨識能力,下列何者較適合作為主要評估指標?",o:["(A)F1-score;","(B)均方誤差(RMSE);","(C)準確率(Accuracy);","(D)判定係數(R²)"]},
+                    {id:41,a:"B",q:"在LLM效能優化中,Flash Attention 常被用來改善 Attention 運算效率。關於其主要效益,下列敘述何者最正確?",o:["(A)透過忽略影響較小的注意力權重以降低運算成本;","(B)透過調整注意力計算與資料處理方式,減少中間結果的儲存需求,進而改善速度與資源使用效率;","(C)增加注意力計算的並行程度;","(D)將結果暫存於高速快取記憶體避免重複計算"]},
+                    {id:42,a:"D",q:"某企業建置基於RAG的法遵系統。每當法規更新需重建索引導致暫停服務。若希望兼顧查詢效率同時提升知識更新彈性,下列何者最適合?",o:["(A)提升模型推論資源配置;","(B)調整語言模型的輸出限制機制;","(C)建立固定法規問答對照表;","(D)導入可支援增量更新的索引管理方式,使異動文件可即時反映於檢索結果"]},
+                    {id:43,a:"C",q:"關於機器學習不同的學習模式,下列敘述何者錯誤? 1.監督式學習透過標註學習 2.非監督式通常需預先定義輸出類別 3.半監督式不涉及標註資料 4.自監督式訓練需人工逐筆標註 5.強化式透過回饋調整 6.自監督式利用資料本身產生訓練目標",o:["(A)2、3、6;","(B)2、4、5;","(C)2、3、4;","(D)1、3、6"]},
+                    {id:44,a:"A",q:"某零售業者建立預測模型,部分金額特徵呈現高度偏態分布。為降低極端值影響,下列哪一種特徵工程方法最適合?",o:["(A)對數轉換(Log Transformation);","(B)區間化(Binning);","(C)One-hot 編碼;","(D)隨機重抽樣"]},
+                    {id:45,a:"C",q:"某團隊訓練深層神經網路模型時,發現訓練誤差長時間未下降,呈現學習停滯現象。若研判問題與梯度傳遞效率有關,下列何者最適合改善?",o:["(A)延長模型訓練時間;","(B)增加訓練樣本數量;","(C)調整模型中的啟動函數設定,以改善訓練過程的穩定性;","(D)簡化模型結構"]},
+                    {id:46,a:"C",q:"某市政府建置資料平台,需整合交通車流、監視器影像、文字通報。資料格式差異甚大導致整合成本增加。就大數據特性而言,最主要面臨哪一項挑戰?",o:["(A)Volume;","(B)Velocity;","(C)Variety;","(D)Veracity"]},
+                    {id:47,a:"D",q:"某企業規劃導入AI技術中,下列何種屬於結構化預測(Structured Prediction)問題?",o:["(A)判斷是否為垃圾郵件;","(B)預測未來一週產品需求量;","(C)預測客戶是否流失;","(D)為語音內容轉換後的文字進行逐詞標註"]},
+                    {id:48,a:"C",q:"某物流公司評估不同資料型態與模型架構。下列哪一種應用情境最適合採用卷積神經網路(CNN)?",o:["(A)依據包裹每日掃描紀錄預測進貨量;","(B)根據客服對話判斷客訴升級;","(C)根據倉庫監視器影像,自動辨識貨架是否缺貨並標示缺貨區域位置;","(D)依據車隊 GPS軌跡預測行駛路線"]},
+                    {id:49,a:"D",q:"某AI科技公司開發新產品表面瑕疵檢測系統,標註樣本稀少且成本高昂。下列哪一種做法最能利用既有技術優勢提升模型表現?",o:["(A)增加模型參數規模;","(B)透過資料增強擴展影像;","(C)重新蒐集並進行完整人工標註;","(D)採用遷移學習(Transfer Learning),利用既有預訓練模型進行調整"]},
+                    {id:50,a:"B",q:"某醫院使用機器學習模型篩檢癌症患者。院方非常重視盡量找出所有可能的患者,即希望降低漏診風險。下列哪一個評估指標最能反映此能力?",o:["(A)精準率(Precision);","(B)召回率(Recall);","(C)假陽性率(False Positive Rate);","(D)ROC-AUC 曲線"]}
+                ]
+            },
+            '115_2': {
+                title: '115年第一次 - 生成式AI應用與規劃',
+                questions: [
+                    {id:1,a:"A",q:"某零售企業導入生成式AI商品推薦系統。測試結果顯示,在條件相同下不同客群推薦有異。專案目標是優先降低模型偏差風險,下列何者最合理?",o:["(A)重新檢視訓練資料的樣本分布與代表性;","(B)限制推薦結果僅顯示高銷量商品;","(C)降低模型參數規模以簡化決策邏輯;","(D)提高推薦結果的隨機性以增加多樣性"]},
+                    {id:2,a:"D",q:"在進行大型語言模型Fine-tuning時,若GPU資源受限,哪種PEFT技術能顯著降低需更新的參數數量?",o:["(A)知識蒸餾;","(B)提示詞工程;","(C)梯度凍結;","(D)低秩適配(Low-Rank Adaptation)"]},
+                    {id:3,a:"A",q:"某企業規劃透過Low-Code平台建置可視化儀表板。若企業特別關注顯示結果的穩定性與分析可信度,下列何者最應優先確認?",o:["(A)是否具備穩定的資料串接能力與即時更新機制;","(B)是否提供自動化決策建議與預測分析模組;","(C)是否支援彈性介面設計與多角色權限管理;","(D)是否整合流程觸發與跨系統通知功能"]},
+                    {id:4,a:"D",q:"某企業導入生成式AI客服系統,部分使用者反映互動過程中回覆出現卡頓感。若希望進行效能測試,下列何者最符合測試重點?",o:["(A)評估系統長時間運作的穩定程度;","(B)測量系統單位時間的總處理量;","(C)比較不同回覆內容的語言品質;","(D)分析單次互動回覆的反應速度表現"]},
+                    {id:5,a:"C",q:"某企業導入生成式AI自動產出客服回覆與摘要。需能理解語句內容並維持語意連貫,對話內容較長仍能保持一致性。下列何種模型架構最為適合?",o:["(A)卷積神經網路(CNN);","(B)遞迴神經網路(RNN);","(C)基於 Transformer 架構的自迴歸模型(Autoregressive Model);","(D)生成對抗網路(GAN)"]},
+                    {id:6,a:"D",q:"OpenAI已為 Sora生成的影片提供多種出處證明機制。下列何者不屬於官方為Sora內容提供的出處證明工具?",o:["(A)資產上內嵌的C2PA元數據;","(B)預設可見的動態浮水印;","(C)用於追蹤生成內容的內部反向搜尋工具;","(D)平台對外開放的實時來源驗證介面"]},
+                    {id:7,a:"A",q:"某企業導入 No-Code/Low-Code平台。依資料治理觀點,下列何者最合理描述此類平台對企業治理機制的典型影響?",o:["(A)平台內建角色權限與資料存取控管機制,有助治理制度落實;","(B)平台強化自主性,使既有治理流程難以延續;","(C)平台主要支援開發,治理仍需仰賴外部;","(D)平台可顯著降低治理與合規需求"]},
+                    {id:8,a:"D",q:"某製造企業於設備端建置邊緣運算架構開發應用。測試顯示系統在雲端順暢,但在邊緣裝置出現回應延遲。下列何者最合理解釋該現象?",o:["(A)邊緣運算架構可降低系統對效能的需求;","(B)No-Code平台僅能在雲端執行;","(C)雲端部署通常比邊緣部署更容易出現延遲;","(D)邊緣裝置通常受限於運算能力與可用資源"]},
+                    {id:9,a:"B",q:"某企業使用生成式AI進行文字分類,初期僅設計少量樣本提示(Few-shot)。應用至新市場時發現分類結果不穩定。下列何者最可能為主要原因?",o:["(A)模型容易對單一範例產生過度記憶;","(B)少量範例難以涵蓋新情境的資料差異;","(C)Prompt 設計無法引導模型擷取共通特徵;","(D)模型推理能力不足"]},
+                    {id:10,a:"D",q:"某企業建置RAG系統。發現模型回覆品質穩定,但推論延遲與運算成本逐漸增加。若採用知識蒸餾(Knowledge Distillation),下列敘述何者最合理?",o:["(A)將檢索資料轉換為結構化規則以取代模型;","(B)僅透過增加檢索文件數量改善效能;","(C)停用生成模型以避免延遲問題;","(D)使小型模型學習大型模型行為,以降低推論成本"]},
+                    {id:11,a:"B",q:"某零售企業規劃提升門市數據應用能力:門市主管可調整分析畫面;行銷部門建立銷售預測模型。下列哪一項工具規劃最合理?",o:["(A)以AutoML 作為分析介面調整平台,No-Code平台用於模型訓練;","(B)以No-Code平台支援分析與介面調整,AutoML 負責模型建立;","(C)僅導入 No-Code平台同時滿足兩者需求;","(D)僅導入 AutoML兼顧兩者需求"]},
+                    {id:12,a:"B",q:"下列何者最能正確說明 Model Context Protocol (MCP)與檢索增強生成(RAG)在功能定位上的主要差異?",o:["(A)MCP用於降低訓練成本;RAG用於提升推論速度;","(B)MCP 著重模型與外部工具或系統互動;RAG著重補充模型知識來源;","(C)RAG必須依賴向量資料庫;MCP不需任何外部整合;","(D)RAG屬標準化通訊協議;MCP屬資料檢索技術"]},
+                    {id:13,a:"B",q:"某企業建置文件查詢系統,將長文件轉換為知識來源。發現整份文件檢索常包含無關內容,決定導入Chunking機制的主要目的為何?",o:["(A)透過縮短輸入長度,加速模型推理流程;","(B)提升檢索結果的語意對齊程度,並降低長文件帶來的干擾;","(C)減少模型執行時的記憶體使用量;","(D)讓模型具備更高的創意發揮空間"]},
+                    {id:14,a:"A",q:"某企業導入大型語言模型分析內部Excel報表。發現模型對原始表格解析效果不穩定。下列哪一種上下文工程作法較為適當?",o:["(A)將表格內容轉換為結構化JSON或Markdown table;","(B)在維持原始表格呈現方式下,補充欄位與數據說明;","(C)將表格資料隨機切割後分段輸入;","(D)直接提供原始表格內容以保留完整資訊"]},
+                    {id:15,a:"D",q:"在生成式AI應用設計中,情境感知代理(Context-aware Agent)的核心特性為何?",o:["(A)能依任務需求即時重新訓練模型參數;","(B)僅依使用者當前輸入指令執行任務;","(C)具備跨模態處理能力;","(D)能利用對話歷史、任務狀態調整行為與決策"]},
+                    {id:16,a:"D",q:"某企業建置 Agentic AI系統,團隊以解決方案圖譜(Solution Graph)作為規劃框架。下列何者為Solution Graph 的主要功能?",o:["(A)取代語言模型推理機制;","(B)作為任務知識庫用於儲存AI已完成案例;","(C)限制代理僅能依固定流程執行;","(D)定義代理可參考的任務分解與決策路徑結構"]},
+                    {id:17,a:"B",q:"某企業提供大型語言模型(LLM)API服務,需支援高併發與流量波動,確保不中斷。下列哪一種部署方式較為適當?",o:["(A)採用單一高效能虛擬機集中部署;","(B)建立多個模型服務實例並透過負載分散機制提供服務;","(C)將推論任務改由用戶端設備分擔;","(D)使用FTP 協議傳輸請求"]},
+                    {id:18,a:"A",q:"關於ChatGPT、Anthropic Claude、GitHub Copilot等AI程式碼輔助工具的運作原理,下列敘述何者正確?",o:["(A)基於LLM經由大量程式碼訓練,透過預測下一個符號生成程式碼,但不保證正確性;","(B)GitHub Copilot 會在提供建議前執行並驗證;","(C)Claude的建議是從事先整理的已知解答檢索;","(D)ChatGPT 內建編譯器可自動更正錯誤"]},
+                    {id:19,a:"C",q:"某新創公司導入Vibe Coding加速開發。在正式上線前可能存在程式碼品質與安全風險。下列哪一項措施最合理?",o:["(A)直接沿用AI生成程式碼至正式環境;","(B)持續優化提示詞即可避免大部分品質問題;","(C)將生成程式碼納入審查、重構與安全測試流程;","(D)限制開發者修改AI生成之程式碼架構"]},
+                    {id:20,a:"C",q:"在規劃生成式AI解決方案時,下列何種應用場景最適合採用GPT-Realtime 類型模型?",o:["(A)需長時間批次處理的大規模報表生成任務;","(B)即時資料查詢與結構化資訊檢索系統;","(C)即時語音客服與互動式AI代理;","(D)以高一致性為優先的法規文件自動摘要"]},
+                    {id:21,a:"D",q:"關於2025年OpenAI 提供的AgentKit,下列何者最能描述其主要用途?",o:["(A)建立RL互動式模擬環境;","(B)提供代理模型的大規模預訓練;","(C)Agent-to-Agent的代理通訊協議;","(D)支援 Agents的建構、工具整合與任務流程開發"]},
+                    {id:22,a:"D",q:"在 Gemini應用程式透過Veo生成的影片,皆採用何種技術措施來協助應對AI生成內容可能帶來的不實資訊風險?",o:["(A)嚴格限制用戶每日生成次數;","(B)在開頭結尾強制加入AI標示警語;","(C)要求影片輸出時附帶免責聲明;","(D)使用 SynthID 技術在每一幀(frame)影片中嵌入不可見的數位浮水印"]},
+                    {id:23,a:"A",q:"某保險公司建立系統:(1)自動判斷理賠案件是否為詐欺案件(2)自動生成理賠調查報告。這兩個功能分別屬於哪種AI技術類型?",o:["(A)(1)鑑別式 AI (2)生成式AΙ;","(B)(1)生成式AI (2)鑑別式AI;","(C)兩者都是鑑別式AI;","(D)兩者都是生成式 AI"]},
+                    {id:24,a:"D",q:"某工廠導入生成式AI優化能源消耗。每月API調用15萬,維護8萬,基礎設施5萬。該工廠評估導入效益時,下列哪一項總體擁有成本(TCO)分析最完整?",o:["(A)主要以API調用成本15萬元作為評估基礎;","(B)以API調用及維護成本進行估算;","(C)綜合API、維護與基礎設施直接成本共約28萬元;","(D)除直接成本外,並考量訓練、系統整合與資安合規等相關支出"]},
+                    {id:25,a:"B",q:"某機構每月需人工翻譯600則訊息,每則50元(共3萬元)。若改用ChatGPT API,每則2000 Tokens,Token成本0.8元/1000 Tokens(每則1.6元),額外投入系統整合20萬元。關於ROI評估,何者正確?",o:["(A)每月節省29,040元,系統整合成本約7個月回收;","(B)每月節省成本約29040元(近3萬),選項B(原卷設計問題),系統整合成本約7個月回收;","(C)每月節省28,040元;","(D)每月節省25,000元"]},
+                    {id:26,a:"C",q:"某支付平台計畫導入生成式AI輔助分析可疑交易模式。希望AI自動生成可疑交易的特徵描述報告。下列哪一種技術最適合此需求?",o:["(A)使用 Midjourney生成交易流程圖像;","(B)採用 Few-shot Learning 訓練圖像識別模型;","(C)運用 RAG檢索增強生成技術結合歷史案例資料庫;","(D)直接使用ChatGPT的基礎模型進行分析"]},
+                    {id:27,a:"A",q:"某紡織公司建立自動化品質檢測流程,系統需自動拍照存檔、發送通知。希望快速建置並保有彈性調整空間,下列哪一種解決方案最適合?",o:["(A)使用n8n建立工作流(Workflow),整合AI檢測API、檔案系統、通訊軟體;","(B)委外開發客製化程式;","(C)採購現成的品質管理軟體;","(D)使用Excel 巨集搭配人工作業"]},
+                    {id:28,a:"C",q:"某交通局計畫導入生成式AI自動生成公車到站預測報告。團隊希望進行 Token Economics 分析。下列何者不屬於其考量範圍?",o:["(A)每次API呼叫所需的輸入Token 數量;","(B)生成報告內容所消耗的輸出 Token 費用;","(C)AI 模型訓練階段使用 Token 數量所需的GPU記憶體成本;","(D)模型推理過程中的Token 使用量統計"]},
+                    {id:29,a:"C",q:"某農業合作社希望建立自動化工作流程,當農民回報病蟲害照片時自動通知專家排程。IT人力有限。下列哪一種開發方式最適合?",o:["(A)採用傳統程式開發;","(B)使用純粹的No-Code平台;","(C)使用 Low-Code平台,結合視覺化拖拉與少量程式碼;","(D)直接購買現成的農業管理軟體"]},
+                    {id:30,a:"B",q:"某環保局建立垃圾分類查詢系統。由於垃圾種類繁多但範例有限,工程師決定採用少樣本學習(Few-shot Learning)。下列何者為其主要特徵?",o:["(A)需重新蒐集大規模標註資料;","(B)透過少量任務示例,引導模型適應新情境或新分類需求;","(C)不需任何範例輸入即可完成推論;","(D)僅適用於自然語言處理任務"]},
+                    {id:31,a:"C",q:"某農場累積了十年的病蟲害防治紀錄文件。希望建立AI助手根據農民描述提供防治建議和歷史案例。下列哪一種技術最適合?",o:["(A)直接使用ChatGPT預訓練知識;","(B)將所有文件內容加入系統提示詞中;","(C)採用RAG技術,將農場文件建立向量資料庫,結合大語言模型生成回答;","(D)使用少樣本學習在提示詞中提供3-5個病害案例"]},
+                    {id:32,a:"A",q:"No-Code/Low-Code平台逐漸成為模型開發工具。相較於傳統自行撰寫程式的建模流程,下列何者最能正確描述此類平台在模型訓練機制上的典型特性?",o:["(A)透過視覺化介面與標準化流程,協助完成模型訓練與調校;","(B)主要提供既有模型推論能力,通常不支援重新訓練;","(C)著重資料處理與轉換,模型訓練仍需外部工具完成;","(D)多數僅適用於特定大數據框架"]},
+                    {id:33,a:"A",q:"某醫療院所規劃讓各科室自行建立行政回報表單,並導入AI自動判讀分類內容,需兼顧流程彈性與降低維運負擔。下列哪一種技術組合最適合?",o:["(A)Low-Code 平台 × 預訓練語言模型 API;","(B)No-Code平台 × 規則式自動化;","(C)傳統程式開發 × 自建深度學習模型;","(D)試算表工具 × 手動資料標記分析"]},
+                    {id:34,a:"A",q:"某企業導入 No-Code平台開放各部門自行開發應用。半年後發現出現多個功能相近系統、權限混亂。下列何者最可能為根本問題?",o:["(A)缺乏統一的開發與上線管理機制;","(B)平台提供過高的應用設計自主性;","(C)部門未建立共用的資料分析呈現標準;","(D)系統整合與自動化能力尚未完善"]},
+                    {id:35,a:"B",q:"在生成式AI文字生成模型設計中,Encoder-Decoder 與 Decoder-only的差異,下列何者最能正確說明?",o:["(A)Encoder-Decoder 透過編碼與解碼處理序列,Decoder-only則以單一模型完成;","(B)Encoder-Decoder區分輸入理解與內容生成階段,Decoder-only以單一模型同時處理上下文與生成;","(C)Decoder-only 主要依賴外部知識檢索;","(D)Encoder-Decoder 僅適用於翻譯任務"]},
+                    {id:36,a:"C",q:"某連鎖企業使用生成式AI規劃補貨。決策需考量庫存、促銷、物流限制等相關因素。團隊發現AI對多條件之間相互影響掌握不足。若希望透過提示工程改善,下列哪一種策略最為適合?",o:["(A)Chain of Thought;","(B)Tree of Thoughts;","(C)Graph Prompting,以結構化方式呈現條件與關聯;","(D)Zero-shot Prompting"]},
+                    {id:37,a:"C",q:"某電商平台導入生成式AI客服助理。需即時反映每日促銷資訊並維持品牌一致語氣,避免模型重新訓練成本。下列哪一種技術策略最合理?",o:["(A)僅進行 Fine-tuning;","(B)僅導入RAG更新促銷資訊;","(C)透過Prompt Engineering 控制回覆風格,並以RAG引入最新商品與活動資訊;","(D)持續進行增量Fine-tuning"]},
+                    {id:38,a:"C",q:"某企業規劃導入生成式AI助理,在正式全面部署前進行概念驗證(PoC)。下列何者最不適合作為此階段的主要工作?",o:["(A)驗證模型在實際使用情境下的回覆品質與穩定性;","(B)測試AI功能與業務需求的匹配程度;","(C)制定跨部門使用規範與長期治理框架;","(D)評估系統整合可行性與技術限制"]},
+                    {id:39,a:"D",q:"某企業導入生成式 AI 客服系統,需處理顧客查詢並引用交易資料。法遵部門指出若不當處理個資可能引發責任。若初期希望從資料層面降低風險,下列敘述何者最為合理?",o:["(A)強化模型輸出審查與遮罩機制;","(B)設定AI回覆範圍與角色權限;","(C)將資料集中於加密儲存環境;","(D)僅提供必要資料或數據欄位與去識別化策略減少模型接觸可識別個資"]},
+                    {id:40,a:"B",q:"某企業導入LLM進行客服自動化,已透過Fine-Tuning 學習企業問答範例,但實務中回應策略未符合優先順序及語氣風格。建議導入 Reinforcement Fine-tuning (RFT)機制,其主要目的為何?",o:["(A)擴展模型的知識涵蓋範圍與資料記憶能力;","(B)透過 reward 訊號調整模型回應策略與行為偏好;","(C)提升模型推論速度與降低回應延遲;","(D)降低 prompt設計複雜度並取代訓練流程"]},
+                    {id:41,a:"A",q:"在評估 AI決策模型是否存在資料分布偏差時,下列何者最屬於偏見檢測(Bias Detection)而非偏見緩解(Bias Mitigation)措施?",o:["(A)比較不同資料分布的模型預測結果分布與錯誤率;","(B)重新加權訓練樣本以平衡資料分布代表性;","(C)在推論階段加入輸出過濾規則;","(D)調整模型決策閾值以降低預測差異"]},
+                    {id:42,a:"B",q:"某企業希望利用含敏感資訊的資料進行模型訓練,政策要求原始資料不得外洩且在資料使用過程中即使處於加密狀態仍能完成模型計算。下列哪一種技術最為適合?",o:["(A)聯邦學習(Federated Learning);","(B)同態加密(Homomorphic Encryption);","(C)零知識證明(Zero-knowledge Proof);","(D)資料匿名化(Data Anonymization)"]},
+                    {id:43,a:"B",q:"某金融服務公司規劃導入生成式AI,考慮將大型語言模型建置於公司可管理環境(本地部署)。下列何者最能合理說明此部署決策的潛在優勢?",o:["(A)有助提升模型回覆穩定性;","(B)可降低敏感資料需傳輸至外部服務的風險;","(C)可直接減少模型訓練與維運所需資源投入;","(D)可避免模型輸出偏差與幻覺問題"]},
+                    {id:44,a:"B",q:"某智慧製造廠導入語音AI助理。測試顯示:語音轉文字在設備術語錯誤率偏高;語言模型回覆偶有不夠精準;系統整體回應速度略慢。若專案目標為優先確保正確執行指令,下列改進措施執行順序何者最合理?",o:["(A)優化語言模型 → 強化語音模型 → 優化系統效能 → 調整生成參數;","(B)強化語音模型 → 優化語言模型與知識補充 → 調整生成參數 → 優化系統效能;","(C)優化系統效能 → 強化語音模型 → 優化語言模型與知識補充 → 調整生成參數;","(D)強化語音模型 → 優化系統效能 → 優化語言模型與知識補充 → 調整生成參數"]},
+                    {id:45,a:"D",q:"某企業導入生成式AI助理,希望透過思維鏈(Chain of Thought, CoT)提示設計提升模型輸出的邏輯性與推理透明度。下列何者最符合該提示策略?",o:["(A)「請直接給出最終建議,不需顯示分析過程。」;","(B)「以下提供兩份分析報告範例,請依相同格式產出新報告。」;","(C)「請將任務拆為三個步驟:資料整理→重點摘要→建議產出。」;","(D)「請逐步說明你的判斷依據與推理過程,最後再給出結論。」"]},
+                    {id:46,a:"C",q:"某金融監理機構規劃導入生成式AI。系統需處理大量涉及敏感資料。主管機關要求「資料安全與法規遵循必須優先於導入速度與成本」。下列哪一種策略最為適當?",o:["(A)採用雲端大型語言模型 API,透過資料遮罩降低外洩風險;","(B)導入開源模型進行私有化部署,兼顧成本彈性;","(C)自行訓練並私有化部署模型,同時建立存取控管與稽核機制;","(D)先驗證模型效益,再逐步補強合規與資安架構"]},
+                    {id:47,a:"A",q:"某製造企業規劃導入生成式AI協助產線異常紀錄分析。在試行測試階段,為降低營運與決策風險,下列何者最應優先驗證?",o:["(A)AI生成建議與實際工程判斷的一致性與正確性;","(B)系統在高資料量輸入下的處理速度與延遲表現;","(C)模型對不同設備品牌資料格式的轉換能力;","(D)異常分析報告的視覺化呈現與介面易讀性"]},
+                    {id:48,a:"C",q:"某企業將機器學習模型部署於線上推薦系統。上線數月後預測準確度逐漸下降。經分析發現,近期使用者行為模式與模型訓練期間的資料特徵出現顯著變化。此現象最可能屬於下列何者?",o:["(A)模型過度擬合訓練資料;","(B)特徵工程設計不佳;","(C)資料統計特徵隨時間改變,影響模型推論效果(資料漂移);","(D)系統資料結構調整"]},
+                    {id:49,a:"B",q:"某企業使用 Low-Code平台建置內部營運系統整合外部服務。團隊希望確保系統在跨部門流程與外部服務整合下,具高可靠性與可測試性。下列哪一項作法最能達成目標?",o:["(A)只透過平台提供的流程模擬檢查常用路徑;","(B)建立自動化測試流程,結合模擬外部服務與可重複執行的整合測試;","(C)將測試重點放在使用者介面操作;","(D)上線後再透過使用者回饋監控修正"]},
+                    {id:50,a:"C",q:"某招聘公司使用生成式AI生成面試問題。團隊發現模型可能對性別或年齡產生的資料分布偏差。下列哪一種策略最能有效降低生成偏差輸出的風險?",o:["(A)調整模型架構與參數;","(B)大幅增加訓練資料量,但不清理分布;","(C)在生成後對模型輸出進行人工審查,並依偏差情況修正結果;","(D)僅允許高階主管操作系統"]}
+                ]
+            }
+        };
+
+    </script>
+
+    <!-- ========================================== -->
+    <!-- 模組化腳本 (Firebase 與動態綁定)           -->
+    <!-- ========================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { 
+            getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, 
+            signOut, onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, doc, setDoc, getDoc, updateDoc, 
+            collection, getDocs, deleteDoc, increment 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB7hD8kHmZk1pYjPZmGgfGa-M2xblWKXgk",
+            authDomain: "g7-ipas-ai-exam-questions.firebaseapp.com",
+            projectId: "g7-ipas-ai-exam-questions",
+            storageBucket: "g7-ipas-ai-exam-questions.firebasestorage.app",
+            messagingSenderId: "1027450508334",
+            appId: "1:1027450508334:web:6f55bcb8b26ff5698afbbf",
+            measurementId: "G-1VL5S4S0YS"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // 確保符合 Canvas 沙盒安全路徑規範
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'ipas-ai-default-app';
+        // 將資料存放在 public/data/userProfiles 確保管理員可以安全讀取所有人資料
+        const userProfilesPath = `artifacts/${appId}/public/data/userProfiles`;
+
+        // 載入完成後，將真實的 Firebase 邏輯覆蓋到全域變數上
+        window.handleRegister = async () => {
+            const email = document.getElementById('reg-email')?.value.trim();
+            const pwd = document.getElementById('reg-pwd')?.value;
+            const name = document.getElementById('reg-name')?.value.trim();
+            const identity = document.getElementById('reg-identity')?.value;
+
+            if(!email || !pwd || !name) return window.showAuthMsg("請填寫所有欄位！");
+            if(pwd.length < 6) return window.showAuthMsg("密碼請至少輸入6碼！");
+
+            try {
+                const userCredential = await createUserWithEmailAndPassword(auth, email, pwd);
+                const user = userCredential.user;
+                const role = (email.toLowerCase() === 'mindnodeai@gmail.com') ? 'admin' : 'user';
+
+                await setDoc(doc(db, ...userProfilesPath.split('/'), user.uid), {
+                    uid: user.uid,
+                    email: user.email,
+                    name: name,
+                    identity: identity,
+                    role: role,
+                    loginCount: 0,
+                    createdAt: new Date().toISOString()
+                });
+
+                await sendEmailVerification(user);
+                await signOut(auth);
+
+                const verifyEmailDisplay = document.getElementById('verify-email-display');
+                if(verifyEmailDisplay) verifyEmailDisplay.innerText = email;
+                window.switchAuthView('verify');
+                
+            } catch (error) {
+                if(error.code === 'auth/email-already-in-use') window.showAuthMsg("此信箱已經註冊過囉！");
+                else window.showAuthMsg("註冊失敗：" + error.message);
+            }
+        };
+
+        window.handleLogin = async () => {
+            const email = document.getElementById('login-email')?.value.trim();
+            const pwd = document.getElementById('login-pwd')?.value;
+
+            if(!email || !pwd) return window.showAuthMsg("請輸入信箱與密碼！");
+
+            try {
+                const userCredential = await signInWithEmailAndPassword(auth, email, pwd);
+                const user = userCredential.user;
+
+                if (!user.emailVerified) {
+                    await signOut(auth);
+                    return window.showAuthMsg("⛔ 登入失敗：您的信箱尚未驗證！請至信箱點擊驗證連結。");
+                }
+                window.showAuthMsg("登入成功，系統載入中...", true);
+
+            } catch (error) {
+                if(error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
+                    window.showAuthMsg("信箱或密碼錯誤！");
+                } else {
+                    window.showAuthMsg("登入失敗：" + error.message);
+                }
+            }
+        };
+
+        window.handleResetPassword = async () => {
+            const email = document.getElementById('forgot-email')?.value.trim();
+            if(!email) return window.showAuthMsg("請輸入註冊信箱！");
+            try {
+                await sendPasswordResetEmail(auth, email);
+                window.showAuthMsg("重設密碼信已發送！請至信箱檢查 (含垃圾郵件匣)", true);
+            } catch(error) {
+                window.showAuthMsg("發送失敗：" + error.message);
+            }
+        };
+
+        window.handleLogout = async () => {
+            try { await signOut(auth); } catch (e) { console.error(e); }
+        };
+
+        onAuthStateChanged(auth, async (user) => {
+            const authSection = document.getElementById('auth-section');
+            const mainAppSection = document.getElementById('main-app-section');
+            const adminSection = document.getElementById('admin-dashboard-section');
+            const adminBtn = document.getElementById('admin-btn');
+
+            if (user) {
+                if (!user.emailVerified) {
+                    authSection?.classList.remove('hidden');
+                    mainAppSection?.classList.add('hidden');
+                    adminSection?.classList.add('hidden');
+                    return;
+                }
+
+                const docRef = doc(db, ...userProfilesPath.split('/'), user.uid);
+                const docSnap = await getDoc(docRef);
+                
+                if (docSnap.exists()) {
+                    window.currentUserDoc = docSnap.data();
+                    await updateDoc(docRef, { loginCount: increment(1) });
+                } else {
+                    window.currentUserDoc = { name: "User", role: 'user' };
+                }
+
+                const greetingEl = document.getElementById('user-greeting');
+                if(greetingEl) greetingEl.innerText = `你好, ${window.currentUserDoc.name}`;
+                
+                if (window.currentUserDoc.role === 'admin') {
+                    adminBtn?.classList.remove('hidden');
+                } else {
+                    adminBtn?.classList.add('hidden');
+                }
+
+                authSection?.classList.add('hidden');
+                adminSection?.classList.add('hidden');
+                mainAppSection?.classList.remove('hidden');
+                
+                if(window.initAppLocalData) window.initAppLocalData();
+            } else {
+                window.currentUserDoc = null;
+                authSection?.classList.remove('hidden');
+                mainAppSection?.classList.add('hidden');
+                adminSection?.classList.add('hidden');
+            }
+        });
+
+        // 綁定真實的後台管理邏輯
+        window.showAdminDashboard = async () => {
+            if (window.currentUserDoc?.role !== 'admin') {
+                return window.showCustomModal('warning', '權限不足', '您沒有管理員權限！');
+            }
+            document.getElementById('main-app-section')?.classList.add('hidden');
+            document.getElementById('admin-dashboard-section')?.classList.remove('hidden');
+            
+            const tbody = document.getElementById('admin-table-body');
+            if(!tbody) return;
+            tbody.innerHTML = '<tr><td colspan="7" class="px-6 py-10 text-center text-gray-500">資料載入中...</td></tr>';
+            try {
+                // 安全讀取所有人的公開 Profile (符合規範)
+                const querySnapshot = await getDocs(collection(db, ...userProfilesPath.split('/')));
+                let html = '';
+                window.allUsersDataForExport = [];
+
+                querySnapshot.forEach((docSnap) => {
+                    const u = docSnap.data();
+                    const docId = docSnap.id; 
+                    const safeEmail = u.email || '無信箱';
+                    const safeRole = u.role || 'user';
+                    
+                    window.allUsersDataForExport.push(u);
+                    const isCreator = (safeEmail.toLowerCase() === 'mindnodeai@gmail.com');
+                    
+                    const roleBadge = safeRole === 'admin' 
+                        ? '<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">Admin</span>' 
+                        : '<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">User</span>';
+                    
+                    let actionBtns = '';
+                    if (isCreator) {
+                        actionBtns = '<span class="text-xs text-gray-400 font-bold">系統創作者 (鎖定)</span>';
+                    } else {
+                        const toggleRoleTo = safeRole === 'admin' ? 'user' : 'admin';
+                        const toggleText = safeRole === 'admin' ? '降為 User' : '升為 Admin';
+                        const toggleColor = safeRole === 'admin' ? 'text-orange-600 hover:text-orange-900' : 'text-blue-600 hover:text-blue-900';
+                        actionBtns = `
+                            <button onclick="changeUserRole('${docId}', '${toggleRoleTo}')" class="${toggleColor} font-medium text-xs mr-3">${toggleText}</button>
+                            <button onclick="deleteUserDoc('${docId}', '${safeEmail}')" class="text-red-600 hover:text-red-900 font-medium text-xs">刪除</button>
+                        `;
+                    }
+                    const dateStr = u.createdAt ? new Date(u.createdAt).toLocaleString('zh-TW', { hour12: false }) : 'N/A';
+                    html += `
+                        <tr class="hover:bg-gray-50 transition">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">${safeEmail}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${u.name || '-'}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${u.identity || '-'}</td>
+                            <td class="px-6 py-4 whitespace-nowrap">${roleBadge}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 font-bold">${u.loginCount || 0}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${dateStr}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">${actionBtns}</td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = html;
+            } catch (e) {
+                tbody.innerHTML = `<tr><td colspan="7" class="px-6 py-10 text-center text-red-500">載入失敗：${e.message}</td></tr>`;
+            }
+        };
+
+        window.changeUserRole = (targetDocId, newRole) => {
+            window.showCustomModal('confirm', '變更權限', `確定要更改該會員權限為 ${newRole.toUpperCase()} 嗎？`, async () => {
+                try {
+                    await updateDoc(doc(db, ...userProfilesPath.split('/'), targetDocId), { role: newRole });
+                    window.showCustomModal('success', '變更成功', "✅ 權限更改成功！");
+                    await window.showAdminDashboard(); 
+                } catch(e) { 
+                    window.showCustomModal('warning', '變更失敗', "❌ 更改失敗！請檢查 Firebase 規則。\n" + e.message);
+                }
+            });
+        };
+
+        window.deleteUserDoc = (targetDocId, targetEmail) => {
+            window.showCustomModal('confirm', '刪除會員', `確定要刪除會員 [${targetEmail}] 的系統資料嗎？`, async () => {
+                try {
+                    await deleteDoc(doc(db, ...userProfilesPath.split('/'), targetDocId));
+                    window.showCustomModal('success', '刪除成功', "✅ 會員資料已刪除！");
+                    await window.showAdminDashboard(); 
+                } catch(e) { 
+                    window.showCustomModal('warning', '刪除失敗', "❌ 刪除失敗！請檢查 Firebase 規則。\n" + e.message);
+                }
+            });
+        };
+
+        window.exportAdminCSV = () => {
+            if(!window.allUsersDataForExport || window.allUsersDataForExport.length === 0) {
+                return window.showCustomModal('warning', '無法匯出', '目前無資料可匯出');
+            }
+            let csvContent = "\ufeffEmail信箱,真實姓名,身分,權限狀態,登入次數,註冊時間\n";
+            window.allUsersDataForExport.forEach(u => {
+                const dateStr = u.createdAt ? new Date(u.createdAt).toLocaleString('zh-TW', { hour12: false }) : '';
+                const name = `"${(u.name || '').replace(/"/g, '""')}"`;
+                const email = `"${(u.email || '').replace(/"/g, '""')}"`;
+                csvContent += `${email},${name},${u.identity || ''},${u.role},${u.loginCount || 0},${dateStr}\n`;
+            });
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `iPAS_SaaS_Users_${new Date().toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        };
+
+        window.generateAdminAIReport = async () => {
+            const startDateEl = document.getElementById('admin-start-date');
+            const endDateEl = document.getElementById('admin-end-date');
+            const container = document.getElementById('admin-ai-report-container');
+            const content = document.getElementById('admin-ai-report-content');
+
+            if(!startDateEl || !endDateEl) return window.showCustomModal('warning', '系統錯誤', '找不到日期輸入欄位');
+            
+            const startDateStr = startDateEl.value;
+            const endDateStr = endDateEl.value;
+            if(!startDateStr || !endDateStr) return window.showCustomModal('warning', '選擇日期', '請選擇起始與結束日期！');
+
+            const start = new Date(startDateStr);
+            const end = new Date(endDateStr);
+            end.setHours(23, 59, 59, 999);
+            if(start > end) return window.showCustomModal('warning', '日期錯誤', '起始日期不能晚於結束日期！');
+
+            const filteredUsers = window.allUsersDataForExport.filter(u => {
+                if(!u.createdAt) return false;
+                const d = new Date(u.createdAt);
+                return d >= start && d <= end;
+            });
+
+            if(filteredUsers.length === 0) return window.showCustomModal('warning', '無數據', '區間內無新註冊資料！');
+
+            let totalLogins = 0;
+            const identityCounts = {};
+            filteredUsers.forEach(u => {
+                totalLogins += (u.loginCount || 0);
+                const ident = u.identity || '未填寫';
+                identityCounts[ident] = (identityCounts[ident] || 0) + 1;
+            });
+
+            const statsText = `分析區間：${startDateStr} 至 ${endDateStr}\n新增註冊：${filteredUsers.length} 人\n總登入次數：${totalLogins} 次\n註冊身分：${JSON.stringify(identityCounts)}`;
+
+            const mainKeyEl = document.getElementById('main-apiKey');
+            const authKeyEl = document.getElementById('apiKey');
+            const apiKey = (mainKeyEl && mainKeyEl.value ? mainKeyEl.value.trim() : '') || (authKeyEl && authKeyEl.value ? authKeyEl.value.trim() : '');
+            
+            if(!apiKey) return window.showCustomModal('warning', '缺少金鑰', '請輸入 Gemini API Key 才能產生報告！');
+
+            container?.classList.remove('hidden');
+            if(content) {
+                content.innerHTML = `<div class="flex flex-col items-center py-10"><div class="animate-spin rounded-full h-12 w-12 border-b-4 border-indigo-600 mb-4"></div><p class="text-indigo-600 font-bold text-lg animate-pulse">解析營運數據中...</p></div>`;
+            }
+
+            const prompt = `[角色任務]：你是 TONY 楊文澤老師，SaaS 增長顧問。撰寫「系統營運 AI 智能分析報告」。\n[數據]：${statsText}\n[指令]：請以 Markdown 產出包含「營運表現摘要」、「行銷數據洞察」、「SaaS 增長與營運建議(3點)」的繁體中文報告。`;
+
+            try {
+                // ⚠️ 關鍵修正：已強制更新為 gemini-3.5-flash 端點
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.7 } })
+                });
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error?.message || "API 呼叫失敗");
+                }
+                const data = await response.json();
+                let html = marked.parse(data.candidates[0].content.parts[0].text);
+                html = html.replace(/<h3>/g, '<h3 class="font-bold text-indigo-800 text-xl mt-8 mb-4 flex items-center gap-2 border-b-2 border-indigo-100 pb-2">');
+                if(content) content.innerHTML = html;
+            } catch (err) {
+                if(content) content.innerHTML = `<div class="bg-red-50 text-red-600 p-4 rounded-xl border border-red-200"><strong>分析失敗：</strong> ${err.message}</div>`;
+            }
+        };
+    </script>
+</body>
+</html>
